@@ -3,6 +3,7 @@
 export const LANGS = { nl: 'Nederlands', de: 'Deutsch', en: 'English', tr: 'Türkçe' };
 
 const nl = {
+  nameLabel: 'Naam', namePh1: 'Jouw naam', namePh2: 'Naam van speler 2',
   netSection: 'Samen spelen in de buurt', netHost: 'Spel maken', netJoin: 'Meedoen', netHint: 'Beide toestellen op hetzelfde wifi, of de ene telefoon zet zijn hotspot aan en de andere maakt daar verbinding mee.',
   netHostStep: 'Je vriend kiest Meedoen en scant deze code. Op zijn scherm komt dan een tweede code: druk op Scan de code en scan die.', netJoinStep1: 'Scan de code op het scherm van je vriend.', netJoinStep2: 'Laat je vriend nu deze code scannen.',
   netScan: 'Scan de code', netCopy: 'Kopieer code', netPaste: 'Plak code', netPasteGo: 'Verbinden', netWait: 'Verbinden...', netOk: 'Verbonden! Jij speelt met {c}.', netLost: 'Verbinding verbroken', netCopied: 'Code gekopieerd: stuur hem bijvoorbeeld in een berichtje.',
@@ -76,6 +77,7 @@ const nl = {
 };
 
 const de = {
+  nameLabel: 'Name', namePh1: 'Dein Name', namePh2: 'Name von Spieler 2',
   netSection: 'Zusammen spielen in der Nähe', netHost: 'Spiel erstellen', netJoin: 'Mitspielen', netHint: 'Beide Geräte im selben WLAN, oder ein Handy schaltet seinen Hotspot ein und das andere verbindet sich damit.',
   netHostStep: 'Dein Freund wählt Mitspielen und scannt diesen Code. Auf seinem Bildschirm erscheint dann ein zweiter Code: drücke Code scannen und scanne ihn.', netJoinStep1: 'Scanne den Code auf dem Bildschirm deines Freundes.', netJoinStep2: 'Lass jetzt deinen Freund diesen Code scannen.',
   netScan: 'Code scannen', netCopy: 'Code kopieren', netPaste: 'Code einfügen', netPasteGo: 'Verbinden', netWait: 'Verbinde...', netOk: 'Verbunden! Du spielst mit {c}.', netLost: 'Verbindung getrennt', netCopied: 'Code kopiert: schick ihn zum Beispiel per Nachricht.',
@@ -149,6 +151,7 @@ const de = {
 };
 
 const en = {
+  nameLabel: 'Name', namePh1: 'Your name', namePh2: 'Player 2 name',
   netSection: 'Play together nearby', netHost: 'Create game', netJoin: 'Join', netHint: 'Both devices on the same Wi-Fi, or one phone turns on its hotspot and the other connects to it.',
   netHostStep: 'Your friend chooses Join and scans this code. A second code then appears on their screen: press Scan code and scan it.', netJoinStep1: 'Scan the code on your friend\'s screen.', netJoinStep2: 'Now let your friend scan this code.',
   netScan: 'Scan code', netCopy: 'Copy code', netPaste: 'Paste code', netPasteGo: 'Connect', netWait: 'Connecting...', netOk: 'Connected! You play {c}.', netLost: 'Connection lost', netCopied: 'Code copied: send it in a message, for example.',
@@ -222,6 +225,7 @@ const en = {
 };
 
 const tr = {
+  nameLabel: 'İsim', namePh1: 'Adın', namePh2: 'Oyuncu 2 adı',
   netSection: 'Yakında birlikte oyna', netHost: 'Oyun kur', netJoin: 'Katıl', netHint: 'İki cihaz aynı Wi-Fi ağında olsun, ya da bir telefon hotspotunu açsın ve diğeri ona bağlansın.',
   netHostStep: 'Arkadaşın Katıl\'ı seçip bu kodu tarar. Sonra onun ekranında ikinci bir kod çıkar: Kodu tara\'ya bas ve onu tara.', netJoinStep1: 'Arkadaşının ekranındaki kodu tara.', netJoinStep2: 'Şimdi arkadaşın bu kodu tarasın.',
   netScan: 'Kodu tara', netCopy: 'Kodu kopyala', netPaste: 'Kodu yapıştır', netPasteGo: 'Bağlan', netWait: 'Bağlanıyor...', netOk: 'Bağlandı! {c} ile oynuyorsun.', netLost: 'Bağlantı koptu', netCopied: 'Kod kopyalandı: örneğin bir mesajla gönder.',

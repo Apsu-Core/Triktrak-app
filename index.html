@@ -217,7 +217,8 @@ button[hidden]{display:none!important}
 .hint{border-color:rgba(120,220,255,.6);color:#bfefff}
 .lesson .task{font-size:13px;font-weight:700}.lesson.small p{display:none}.lesson .yes{border-color:var(--y)}.lesson.done{border-color:var(--g);box-shadow:0 0 18px rgba(61,255,143,.35)}
 .rules .row2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.netbox{width:min(460px,100%);align-items:center;text-align:center}.netbox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}.netbox .row[hidden]{display:none}
+.netbox{width:min(460px,100%);align-items:center;text-align:center}.nm{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:13px;color:var(--soft)}.nm input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
+.netbox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}.netbox .row[hidden]{display:none}
 #netQR{width:min(300px,80vw);height:auto;border-radius:10px;image-rendering:pixelated}#netCam{width:min(320px,80vw);border-radius:12px;background:#000}
 #netText{flex:1 1 220px;font:12px/1.3 monospace;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:8px}.soft{color:var(--soft)}.netbtn{border-color:rgba(61,255,143,.5)}
 .fig{display:block;width:100%;max-width:440px;margin:8px auto 4px;border-radius:10px;background:rgba(0,0,0,.25)}
@@ -354,8 +355,8 @@ button[hidden]{display:none!important}
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
     <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
     <div class="cols">
-      <div class="col"><h2 data-i18n="p1col">Speler 1 · witte schijven</h2><div class="opts" data-p="1"></div></div>
-      <div class="col"><h2 data-i18n="p2col">Speler 2 · zwarte schijven</h2><div class="opts" data-p="2"></div></div>
+      <div class="col"><h2 data-i18n="p1col">Speler 1 · witte schijven</h2><label class="nm"><span data-i18n="nameLabel">Naam</span><input id="name1" maxlength="18" autocomplete="nickname" data-i18n-ph="namePh1"></label><div class="opts" data-p="1"></div></div>
+      <div class="col"><h2 data-i18n="p2col">Speler 2 · zwarte schijven</h2><label class="nm"><span data-i18n="nameLabel">Naam</span><input id="name2" maxlength="18" autocomplete="off" data-i18n-ph="namePh2"></label><div class="opts" data-p="2"></div></div>
     </div>
     <button class="go" id="goBtn" disabled>Bord laden...</button>
   </div>
@@ -387,7 +388,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 // Spelregels staan in engine.js, de computertegenstander in bot.js
 
 
-const NAME = { 1: 'Lion Soldier', 2: 'Queen Mari' };
+// Profiel op dit toestel: eigen namen. Het id kan later aan een echt account (online) gekoppeld worden.
+const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem('tt-profile') || 'null'); } catch (e) {}
+  if (!p || !p.id) p = { id: (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)), names: { 1: 'Lion Soldier', 2: 'Queen Mari' }, created: new Date().toISOString() };
+  return p; })();
+const saveProfile = () => { try { localStorage.setItem('tt-profile', JSON.stringify(PROFILE)); } catch (e) {} };
+const cleanName = (s, d) => (String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || d);
+const NAME = { 1: PROFILE.names[1], 2: PROFILE.names[2] };
 // ---------- Taal: eigen vertalingen (nl, de, en, tr), automatisch van het toestel of zelf gekozen ----------
 let LANG = 'nl';
 try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : detectLang(); } catch (e) { LANG = detectLang(); }
@@ -1283,11 +1290,13 @@ function netOpen(ch, me) {
     if (net.dice) netApply(msg);
   };
   ch.onclose = () => { if (!net) return; net = null; flash(_t('netLost'), 3000); setNetNames(); refresh(); };
-  ch.send(JSON.stringify({ t: 'hello', seed, emblem: choice[me] }));
+  ch.send(JSON.stringify({ t: 'hello', seed, emblem: choice[me], name: PROFILE.names[1], pid: PROFILE.id }));
   netStatus(_t('netOk', { c: me === 1 ? _t('netWhite') : _t('netBlack') }));
 }
 function setNetNames() {
-  NAME[2] = net ? 'Queen Mari' : (opp === 'human' ? 'Queen Mari' : `${_t('botName')} · ${_t(opp)}`);
+  // bij samen spelen: jouw naam (veld speler 1 op dit toestel) voor jouw kleur, de naam van de ander voor de andere kleur
+  if (net) { NAME[net.me] = PROFILE.names[1]; NAME[3 - net.me] = net.other && net.other.name ? cleanName(net.other.name, 'Speler ' + (3 - net.me)) : (3 - net.me === 1 ? 'Lion Soldier' : 'Queen Mari'); }
+  else { NAME[1] = PROFILE.names[1]; NAME[2] = opp === 'human' ? PROFILE.names[2] : `${_t('botName')} · ${_t(opp)}`; }
   for (const p of [1, 2]) document.querySelector(`#card${p} .name`).textContent = NAME[p] + (net && net.me === p ? ` (${_t('netYou')})` : '');
 }
 function netStartGame() {
@@ -1310,7 +1319,9 @@ async function netScan(onCode) {
   try { netScanStop = await NET.scanQR(netCam, (code) => { netCam.hidden = true; netScanStop = null; onCode(code); }); }
   catch (e) { netCam.hidden = true; netStatus(_t('netNoCam')); document.getElementById('netPasteRow').hidden = false; }
 }
+function saveNameFields() { PROFILE.names[1] = cleanName(document.getElementById('name1').value, PROFILE.names[1]); PROFILE.names[2] = cleanName(document.getElementById('name2').value, PROFILE.names[2]); saveProfile(); }
 async function netHost() {
+  saveNameFields();
   netBox.hidden = false; pick.hidden = true; netStatus(''); netStep(_t('netHostStep')); document.getElementById('netPasteRow').hidden = true;
   try { netSession = await NET.host((ch) => netOpen(ch, 1)); } catch (e) { return netStatus(_t('netFail')); }
   await netShowCode(netSession.code);
@@ -1318,6 +1329,7 @@ async function netHost() {
   document.getElementById('netScan').hidden = false;
 }
 async function netJoin() {
+  saveNameFields();
   netBox.hidden = false; pick.hidden = true; netStatus(''); netStep(_t('netJoinStep1')); netQR.hidden = true; document.getElementById('netPasteRow').hidden = true;
   netSession = { onCode: async (code) => {
     try { const s = await NET.join(code, (ch) => netOpen(ch, 2)); netSession.pc = s.pc; netStep(_t('netJoinStep2')); await netShowCode(s.code); document.getElementById('netScan').hidden = true; netStatus(_t('netWait')); }
@@ -1339,6 +1351,7 @@ const pick = document.getElementById('pick'), goBtn = document.getElementById('g
 let pickerResets = true;
 const OPTS = [['lion', 'assets/lion.gif'], ['leaf', 'assets/leaf.gif']];
 function renderPicker() {
+  document.getElementById('name1').value = PROFILE.names[1]; document.getElementById('name2').value = PROFILE.names[2]; document.getElementById('name2').disabled = opp !== 'human';
   document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
   document.getElementById('oppts').innerHTML = [['human', _t('human'), _t('humanSub')], ...Object.keys(LEVELS).map((k) => [k, _t('botName') + ' ' + _t(k).toLowerCase(), _t(k + 'Sub')])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
@@ -1349,7 +1362,7 @@ function renderPicker() {
 }
 pick.addEventListener('click', (e) => {
   const oo = e.target.closest('.oopt');
-  if (oo) { opp = oo.dataset.o; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
+  if (oo) { opp = oo.dataset.o; document.getElementById('name2').disabled = opp !== 'human'; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
   const bb = e.target.closest('.bopt');
   if (bb) { applyBoardStyle(bb.dataset.b); for (const x of bb.parentElement.children) x.setAttribute('aria-pressed', String(x === bb)); return; }
   const b = e.target.closest('.opt'); if (!b) return;
@@ -1370,7 +1383,9 @@ function startGame() {
   pendingStart = false; lesson = -1; document.getElementById('lessonCard').hidden = true;
   try { localStorage.setItem('tt-emblem', JSON.stringify(choice)); } catch (e) {}
   try { localStorage.setItem('tt-opp', opp); } catch (e) {}
-  NAME[2] = opp === 'human' ? 'Queen Mari' : `${_t('botName')} · ${_t(opp)}`; document.querySelector('#card2 .name').textContent = NAME[2];
+  PROFILE.names[1] = cleanName(document.getElementById('name1').value, PROFILE.names[1]); PROFILE.names[2] = cleanName(document.getElementById('name2').value, PROFILE.names[2]); saveProfile();
+  NAME[1] = PROFILE.names[1]; NAME[2] = opp === 'human' ? PROFILE.names[2] : `${_t('botName')} · ${_t(opp)}`;
+  document.querySelector('#card1 .name').textContent = NAME[1]; document.querySelector('#card2 .name').textContent = NAME[2]; if (net) setNetNames();
   botPlan = []; clearTimeout(botTimer); botTimer = null;
   updateAvatars(); buildPieces();
   if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
@@ -1485,13 +1500,13 @@ langSel.innerHTML = Object.entries(LANGS).map(([k, n]) => `<option value="${k}">
 langSel.value = LANG;
 langSel.addEventListener('change', () => {
   LANG = langSel.value; try { localStorage.setItem('tt-lang', LANG); } catch (e) {}
-  applyStatic(); renderQuick(); renderRules(); renderPicker();
+  applyStatic(); renderQuick(); renderRules(); setNetNames(); renderPicker();
   goBtn.textContent = MODEL ? (pickerResets ? _t('start') : _t('cont')) : _t('boardLoading');
   if (net || opp !== 'human') setNetNames();
   if (lesson >= 0) showLesson(!lessonCard.classList.contains('small'));
   refresh();
 });
-applyStatic(); renderQuick(); renderRules();
+applyStatic(); renderQuick(); renderRules(); setNetNames();
 updateAvatars(); openPicker(true); resize(); refresh();
 tick();
 }
