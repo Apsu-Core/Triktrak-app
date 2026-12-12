@@ -199,6 +199,22 @@ button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;s
 .menu{justify-content:flex-end}
 .badge{position:relative}
 button[hidden]{display:none!important}
+/* Spelregels, tips en begeleider */
+.rules{z-index:9}.rules .box{width:min(680px,100%);gap:10px}
+.rules section h2{margin:6px 0 2px;font-size:16px;color:var(--y)}
+.rules section p{margin:0 0 6px;color:var(--ink);font-size:14px;line-height:1.5}
+.new{display:inline-block;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#111;background:var(--y);border-radius:6px;padding:1px 6px;margin-right:4px;vertical-align:1px}
+.helps{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.tog{display:flex;gap:8px;align-items:flex-start;cursor:pointer;flex:1 1 220px}
+.tog input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--y);flex:none}
+.tog span{display:flex;flex-direction:column}.tog b{font-size:13px}.tog small{font-size:11px;color:var(--soft)}
+.rulesLink{min-height:34px;font-size:13px}
+.tipcard{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(460px,calc(100% - 16px));padding:12px 14px;z-index:4;pointer-events:auto;display:flex;flex-direction:column;gap:6px;border-color:rgba(255,210,63,.6)}
+.tipcard[hidden]{display:none}
+.tipcard b{font-size:15px;color:var(--y)}.tipcard p{margin:0;font-size:13px;line-height:1.45}
+.tipcard .row{display:flex;gap:6px;flex-wrap:wrap}.tipcard .row button{min-height:30px;font-size:12px}
+.hint{border-color:rgba(120,220,255,.6);color:#bfefff}
+@media (min-width:901px) and (max-width:1150px){.menu button span{display:none}.menu button{padding:0 9px}}
 /* Computer en tablet liggend: spelers en doel boven, bord, één rij onder */
 .app{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"top top top" "mid mid mid" "acts center menu";grid-template-rows:auto minmax(0,1fr) auto}
 .acts{grid-area:acts}.center{grid-area:center}.menu{grid-area:menu}
@@ -212,7 +228,7 @@ button[hidden]{display:none!important}
  .player .who .st{display:block;font-size:11px}.who .name{font-size:13px}
  .menu{justify-content:center;gap:10px}
  .menu button,.acts button{min-height:40px;padding:0 12px;border-radius:12px}
- .menu button span{display:none}.menu button{width:44px;justify-content:center;padding:0}
+ .menu button span{display:none}.menu button{width:44px;justify-content:center;padding:0}.menu{gap:8px}
  .center{justify-self:center;padding:8px 10px 8px 14px;gap:12px;border-radius:16px}
  .center .dice .die{width:40px;height:40px;padding:6px;border-radius:9px}.center .dice .die i{width:7px;height:7px}
  .roll{min-width:120px;min-height:44px;font-size:15px}
@@ -226,7 +242,7 @@ button[hidden]{display:none!important}
  .top{display:contents}.goal{display:none}
  #card1{grid-area:p1}#card2{grid-area:p2}#card1,#card2,.player.p2{max-width:none;width:100%;flex-direction:row;text-align:left;padding:4px 8px 4px 4px}
  .player .who .st{display:block;font-size:10px}.who .name{font-size:12px}
- .menu{justify-content:flex-start;gap:6px}.menu button span{display:none}.menu button{width:38px;min-height:32px;padding:0;justify-content:center}
+ .menu{justify-content:flex-start;gap:4px}.menu button span{display:none}.menu button{flex:1;width:auto;min-width:0;min-height:32px;padding:0;justify-content:center}
  .center{flex-wrap:wrap;justify-content:center;gap:5px;padding:5px}
  .center .dice .die{width:28px;height:28px;padding:4px}.roll{flex-basis:100%;min-height:32px}
  .queue{flex-basis:100%;justify-content:center}.chip{min-width:18px;height:18px;font-size:10px}.dbl{font-size:10px}
@@ -263,6 +279,7 @@ button[hidden]{display:none!important}
 
   <div class="mid">
     <div class="glass msg" id="msg"></div>
+    <div class="glass tipcard" id="tipCard" hidden role="status"><b id="tipTitle"></b><p id="tipText"></p><div class="row"><button id="tipOk">Begrepen</button><button id="tipOff">Tips uitzetten</button><button id="tipRules">Alle regels</button></div></div>
     <div class="glass ask" id="ask" hidden><b id="askText"></b><button class="yes" id="askYes">Ja, deze worp lopen</button><button id="askNo">Nee, opnieuw gooien</button></div>
   </div>
 
@@ -274,14 +291,34 @@ button[hidden]{display:none!important}
     <div class="queue" id="queue"></div>
     <div class="dice" id="dice"></div>
     <button class="roll" id="rollBtn">Gooien</button>
+    <button class="hint" id="hintBtn" hidden title="Laat de beste zet zien">Tip</button>
     <span class="dbl" id="dbl"></span>
   </div>
   <div class="menu">
+    <button id="rulesBtn" title="Spelregels" aria-label="Spelregels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h5"/></svg><span>Regels</span></button>
     <button id="chatBtn" title="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span><b class="badge" id="badge"></b></button>
     <button id="embBtn" title="Stijl" aria-label="Stijl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Stijl</span></button>
     <button id="camBtn" title="Camera" aria-label="Camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
     <button id="installBtn" title="Installeren" aria-label="Installeren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span>Installeren</span></button>
     <button id="newBtn" title="Nieuw spel" aria-label="Nieuw spel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Nieuw spel</span></button>
+  </div>
+</div>
+<div class="pick rules" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="glass box">
+    <h1 id="rulesTitle">Spelregels Tric Trac</h1>
+    <p>Tric Trac lijkt op backgammon, maar een paar regels zijn anders. Die staan hieronder met <span class="new">nieuw</span> gemarkeerd.</p>
+    <section><h2>Doel</h2><p>Breng al je 15 schijven rond het bord naar je thuisvak en speel ze daar van het bord af. Wie als eerste alle 15 schijven uitgespeeld heeft, wint.</p></section>
+    <section><h2>Het bord</h2><p>Wit loopt van punt 1 naar punt 24, zwart loopt de andere kant op, van 24 naar 1. Het thuisvak van wit is punt 19 tot 24, dat van zwart is punt 1 tot 6. Naast het bord staan de bakjes (op een staande telefoon onderaan): voor elke speler één voor de schijven die nog moeten beginnen en één voor de uitgespeelde schijven.</p></section>
+    <section><h2>Starten</h2><p>Beide spelers gooien één steen. Wie het hoogst gooit, begint. <span class="new">nieuw</span> Alle 15 schijven beginnen náást het bord en moeten eerst worden ingebracht: met een 3 zet wit een schijf op punt 3, zwart op punt 22.</p>
+      <p><span class="new">nieuw</span> Je allereerste worp mag je tot 3 keer gooien als je niet tevreden bent. Na de 1e en 2e worp kies je Ja of Nee. De 3e worp moet je lopen.</p></section>
+    <section><h2>Een gewone worp</h2><p><span class="new">nieuw</span> Je speelt altijd eerst de lage steen en daarna de hoge. Gooi je 2 en 5, dan zet je eerst 2 en dan 5. Het gele cijfertje onderaan laat zien welke steen nu aan de beurt is.</p></section>
+    <section><h2>Dubbel</h2><p><span class="new">nieuw</span> Bij een dubbel speel je de steen twee keer en daarna twee keer de onderkant van de steen. De onderkant is 7 min het aantal ogen: 4-4 wordt dus 4, 4, 3, 3. Daarna mag je opnieuw gooien. Bij de 4e dubbel achter elkaar is je beurt meteen voorbij.</p></section>
+    <section><h2>Tric Trac</h2><p><span class="new">nieuw</span> Gooi je 1 en 2, dan is dat Tric Trac: je speelt 1, 1, 2, 2, 5, 5, 6, 6, in die volgorde, en daarna gooi je opnieuw. Ook dit telt als dubbel.</p></section>
+    <section><h2>Landen en slaan</h2><p>Op een punt met 2 of meer schijven van de tegenstander mag je niet landen. Staat er precies 1 schijf van de tegenstander, dan sla je die: hij gaat naar de bar in het midden. Een geslagen schijf moet eerst weer worden ingebracht voordat die speler iets anders mag zetten.</p></section>
+    <section><h2>Thuisvak en uitspelen</h2><p><span class="new">nieuw</span> Een schijf die in je thuisvak staat, staat vast: hij mag daar niet meer lopen, alleen nog uitgespeeld worden.</p>
+      <p>Pas als al je schijven in je thuisvak staan, mag je uitspelen. Je speelt een schijf uit met precies het aantal ogen dat nodig is. Is de steen hoger dan je verste schijf nodig heeft, dan mag je die verste schijf uitspelen.</p></section>
+    <section><h2>Kun je niet zetten?</h2><p>Kun je een steen niet spelen, dan vervalt de rest van je beurt.</p></section>
+    <button class="go" id="rulesClose">Sluiten</button>
   </div>
 </div>
 <div class="glass ask confirm" id="iosHelp" hidden><b>Installeren op iPhone of iPad: tik onderaan in Safari op Delen (het vierkantje met de pijl) en kies "Zet op beginscherm".</b><button id="iosOk">Begrepen</button></div>
@@ -290,6 +327,11 @@ button[hidden]{display:none!important}
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="glass box">
     <h1 id="pickTitle">Kies je bord en embleem</h1>
+    <div class="col"><h2>Hulp</h2><div class="helps">
+      <label class="tog"><input type="checkbox" id="optTips"> <span><b>Tips tijdens het spel</b><small>Korte uitleg de eerste keer dat iets gebeurt</small></span></label>
+      <label class="tog"><input type="checkbox" id="optGuide"> <span><b>Begeleider (oefenen)</b><small>Knop Tip laat de beste zet zien, met een reden</small></span></label>
+      <button type="button" class="rulesLink" id="pickRules">Spelregels lezen</button>
+    </div></div>
     <div class="col"><h2>Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2>Bord</h2><div class="bopts" id="bopts"></div></div>
     <p>Het embleem staat op al je schijven. Je kunt hetzelfde kiezen als je tegenstander, de kleur van de schijven is anders.</p>
@@ -832,6 +874,7 @@ function renderHud() {
   rb.disabled = !started || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
   rb.textContent = state.stage === 'rolloff' ? 'Startworp' : 'Gooien';
   document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current);
+  updateHint();
 }
 let msgT;
 function flash(text, ms = 1600) {
@@ -841,7 +884,7 @@ function flash(text, ms = 1600) {
 let lastWasRollOff = false;
 function autoSelect() { selected = null; selCount = 1; const s = [...new Set(legalNow().map((x) => x.from))]; if (s.length === 1) selected = s[0]; }
 function afterLog(n) {
-  const f = state.log.slice(n);
+  const f = state.log.slice(n); tipsFor(f);
   if (state.stage === 'over') flash(`${NAME[state.winner]} wint!`, 4000);
   else if (f.some((l) => l.includes('geslagen'))) flash('Geslagen!');
   else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash('Beurt voorbij');
@@ -855,7 +898,8 @@ function doMove(m) {
 }
 function playMove(m) {
   const n = state.log.length;
-  history.push(state); doMove(m);
+  history.push(state); const mover = state.current; doMove(m);
+  if (typeof m.to === 'number' && inHome(mover, m.to) && !isBot(mover)) tip('home');
   if (selCount === 2 && state.stage === 'move') doMove(m);
   if (state.stage !== 'move') history = [];
   autoSelect(); afterLog(n); refresh();
@@ -911,6 +955,81 @@ function doRoll() {
   }
 }
 
+// ---------- Tips op het moment zelf ----------
+const TIPS = {
+  start: ['Startworp', 'Beide spelers gooien één steen. Wie het hoogst gooit, begint. Druk op Startworp.'],
+  firstRoll: ['Eerste worp: 3 kansen', 'Niet tevreden met je allereerste worp? Kies Nee en gooi opnieuw. Dat mag tot 3 keer, de 3e worp moet je lopen.'],
+  enter: ['Inbrengen', 'Al je 15 schijven beginnen naast het bord. Met elke steen zet je er een op het punt met dat nummer in je beginvak. Tik op een oplichtend punt.'],
+  order: ['Eerst laag, dan hoog', 'Je speelt altijd eerst de lage steen en daarna de hoge. Het gele cijfertje onderaan laat zien welke steen nu aan de beurt is.'],
+  double: ['Dubbel!', 'Je speelt de steen twee keer en daarna twee keer de onderkant (7 min de ogen): 4-4 wordt 4, 4, 3, 3. Daarna gooi je opnieuw. Bij de 4e dubbel op rij is je beurt voorbij.'],
+  trictrac: ['Tric Trac!', '1 en 2 is Tric Trac: je speelt 1, 1, 2, 2, 5, 5, 6, 6 in die volgorde en gooit daarna opnieuw.'],
+  hit: ['Geslagen!', 'Een losse schijf die geraakt wordt, gaat naar de bar in het midden. Die moet eerst weer ingebracht worden voordat die speler iets anders mag zetten. Zet je schijven liever met 2 tegelijk, dan zijn ze veilig.'],
+  home: ['Thuisvak', 'Een schijf in je thuisvak (wit: punt 19 tot 24, zwart: punt 1 tot 6) staat vast. Hij mag daar niet meer lopen, alleen nog uitgespeeld worden.'],
+  bearoff: ['Uitspelen', 'Al je schijven staan thuis. Speel ze nu van het bord af naar je bakje. Wie als eerste alle 15 schijven uit heeft, wint.'],
+  stuck: ['Geen zet mogelijk', 'Kun je een steen niet spelen, dan vervalt de rest van je beurt. Dat is niet erg, het hoort bij het spel.'],
+};
+let tipsOn = true, guideOn = false, tipSeen = {}, tipQueue = [];
+try { tipsOn = localStorage.getItem('tt-tips') !== 'off'; guideOn = localStorage.getItem('tt-guide') === 'on'; tipSeen = JSON.parse(localStorage.getItem('tt-tips-seen') || '{}'); } catch (e) {}
+const tipCard = document.getElementById('tipCard');
+function tip(id) {
+  if (!tipsOn || tipSeen[id] || tipQueue.includes(id) || !TIPS[id]) return;
+  tipQueue.push(id); if (tipCard.hidden) nextTip();
+}
+function nextTip() {
+  const id = tipQueue.shift(); if (!id) { tipCard.hidden = true; return; }
+  tipSeen[id] = true; try { localStorage.setItem('tt-tips-seen', JSON.stringify(tipSeen)); } catch (e) {}
+  document.getElementById('tipTitle').textContent = TIPS[id][0]; document.getElementById('tipText').textContent = TIPS[id][1];
+  tipCard.hidden = false;
+}
+document.getElementById('tipOk').addEventListener('click', nextTip);
+document.getElementById('tipOff').addEventListener('click', () => { tipsOn = false; tipQueue = []; tipCard.hidden = true; try { localStorage.setItem('tt-tips', 'off'); } catch (e) {} });
+// kijk na een worp of zet wat er nieuw is en of daar een tip bij hoort
+function tipsFor(newLines) {
+  if (!started) return;
+  const p = state.current, human = !isBot(p);
+  if (newLines.some((l) => l.includes('Tric Trac'))) tip('trictrac');
+  else if (newLines.some((l) => l.includes('(dubbel)'))) tip('double');
+  if (newLines.some((l) => l.includes('geslagen'))) tip('hit');
+  if (newLines.some((l) => l.includes('vervalt') || l.includes('kan niet'))) tip('stuck');
+  if (state.stage === 'move' && human && !choosing) {
+    if (state.reserve[p] > 0 || state.bar[p] > 0) tip('enter');
+    tip('order');
+    if (allHome(state, p)) tip('bearoff');
+  }
+}
+
+// ---------- Begeleider: knop Tip met de zet van de moeilijke bot ----------
+const hintBtn = document.getElementById('hintBtn');
+function hintReason(s, m) {
+  const p = s.current, t = typeof m.to === 'number' ? s.board[m.to] : null;
+  if (m.to === 'off') return 'Speel een schijf uit: elke uitgespeelde schijf brengt je dichter bij de winst.';
+  if (t && t.owner === 3 - p && t.count === 1) return 'Sla de losse schijf van je tegenstander: die moet dan helemaal opnieuw beginnen.';
+  if (m.from === 'bar') return 'Je geslagen schijf moet eerst weer ingebracht worden.';
+  if (t && t.owner === p && t.count === 1) return 'Zet hem bij je andere schijf: met 2 schijven op een punt ben je veilig en blokkeer je de tegenstander.';
+  if (typeof m.from === 'number' && s.board[m.from].count === 2) return 'Let op: hierna staat er een schijf alleen. Toch is dit volgens de bot de beste zet.';
+  if (m.from === 'reserve') return 'Breng een schijf in. Een plek waar al een eigen schijf staat of waar niemand staat, is het veiligst.';
+  return 'Deze zet brengt een schijf verder richting je thuisvak, met zo weinig mogelijk risico.';
+}
+hintBtn.addEventListener('click', () => {
+  if (state.stage !== 'move' || isBot(state.current) || choosing) return;
+  const m = chooseMoves(state, 'hard')[0]; if (!m) return;
+  selected = m.from; selCount = 1; refresh();
+  const where = (x) => x === 'reserve' ? 'naast het bord' : x === 'bar' ? 'de bar' : x === 'off' ? 'het bakje (uit)' : 'punt ' + x;
+  document.getElementById('tipTitle').textContent = `Tip: van ${where(m.from)} naar ${where(m.to)}`;
+  document.getElementById('tipText').textContent = hintReason(state, m) + ' Tik op het oplichtende punt om de zet te doen.';
+  tipQueue = []; tipCard.hidden = false;
+});
+function updateHint() { hintBtn.hidden = !(guideOn && started && state.stage === 'move' && !isBot(state.current) && !choosing); }
+
+// ---------- Spelregels-scherm ----------
+const rulesEl = document.getElementById('rules');
+const openRules = () => { rulesEl.hidden = false; rulesEl.querySelector('.box').scrollTop = 0; document.getElementById('rulesClose').focus({ preventScroll: true }); };
+document.getElementById('rulesBtn').addEventListener('click', openRules);
+document.getElementById('pickRules').addEventListener('click', openRules);
+document.getElementById('tipRules').addEventListener('click', () => { tipCard.hidden = true; openRules(); });
+document.getElementById('rulesClose').addEventListener('click', () => { rulesEl.hidden = true; });
+rulesEl.addEventListener('click', (e) => { if (e.target === rulesEl) rulesEl.hidden = true; });
+
 // ---------- Bot: speler 2 als computertegenstander ----------
 let opp = 'human', botTimer = null, botPlan = [];
 try { const o = localStorage.getItem('tt-opp'); if (o === 'human' || LEVELS[o]) opp = o; } catch (e) {}
@@ -939,6 +1058,7 @@ const askEl = document.getElementById('ask');
 function showAsk(p) {
   document.getElementById('askText').textContent = `${NAME[p]}, eerste worp ${tries[p]} van 3 (${state.dice[0]} en ${state.dice[1]}): wil je deze lopen?`;
   if (isBot(p)) return; // de bot beslist zelf (zie botTick)
+  tip('firstRoll');
   askEl.hidden = false; document.getElementById('askYes').focus();
 }
 document.getElementById('askYes').addEventListener('click', () => {
@@ -976,6 +1096,7 @@ const pick = document.getElementById('pick'), goBtn = document.getElementById('g
 let pickerResets = true;
 const OPTS = [['lion', 'Leeuw', 'assets/lion.gif'], ['leaf', 'Blad', 'assets/leaf.gif']];
 function renderPicker() {
+  document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
   document.getElementById('oppts').innerHTML = [['human', '2 spelers', 'Samen op dit apparaat'], ...Object.entries(LEVELS).map(([k, l]) => [k, 'Bot ' + l.toLowerCase(), { easy: 'Speelt zomaar wat', normal: 'Kiest per steen de beste zet', hard: 'Denkt de hele worp vooruit en let op risico' }[k]])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
@@ -997,6 +1118,8 @@ function openPicker(resets) {
   goBtn.textContent = MODEL ? (resets ? 'Start spel' : 'Verder spelen') : 'Bord laden...';
   renderPicker(); pick.hidden = false; goBtn.focus();
 }
+document.getElementById('optTips').addEventListener('change', (e) => { tipsOn = e.target.checked; if (tipsOn) { tipSeen = {}; try { localStorage.removeItem('tt-tips-seen'); } catch (x) {} } try { localStorage.setItem('tt-tips', tipsOn ? 'on' : 'off'); } catch (x) {} });
+document.getElementById('optGuide').addEventListener('change', (e) => { guideOn = e.target.checked; try { localStorage.setItem('tt-guide', guideOn ? 'on' : 'off'); } catch (x) {} updateHint(); });
 function updateAvatars() {
   for (const p of [1, 2]) document.getElementById('ava' + p).src = `assets/emblem_${choice[p]}_${p === 1 ? 'black' : 'white'}.png`;
 }
@@ -1009,6 +1132,7 @@ function startGame() {
   updateAvatars(); buildPieces();
   if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
   started = true; pick.hidden = true; refresh();
+  if (state.stage === 'rolloff') tip('start');
 }
 goBtn.addEventListener('click', () => { if (MODEL) startGame(); else pendingStart = true; });
 
