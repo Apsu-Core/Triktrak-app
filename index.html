@@ -226,10 +226,14 @@ button[hidden]{display:none!important}
  .top{display:contents}.goal{display:none}
  #card1{grid-area:p1}#card2{grid-area:p2}#card1,#card2,.player.p2{max-width:none;width:100%;flex-direction:row;text-align:left;padding:4px 8px 4px 4px}
  .player .who .st{display:block;font-size:10px}.who .name{font-size:12px}
- .menu{justify-content:flex-start;gap:6px}.menu button span{display:none}.menu button{width:38px;min-height:34px;padding:0;justify-content:center}
- .center{flex-wrap:wrap;justify-content:center;gap:6px;padding:6px}
- .center .dice .die{width:34px;height:34px;padding:5px}.roll{flex-basis:100%;min-height:36px}
- .acts{flex-direction:column;align-items:stretch;gap:6px}.acts button{min-height:34px;justify-content:flex-start}
+ .menu{justify-content:flex-start;gap:6px}.menu button span{display:none}.menu button{width:38px;min-height:32px;padding:0;justify-content:center}
+ .center{flex-wrap:wrap;justify-content:center;gap:5px;padding:5px}
+ .center .dice .die{width:28px;height:28px;padding:4px}.roll{flex-basis:100%;min-height:32px}
+ .queue{flex-basis:100%;justify-content:center}.chip{min-width:18px;height:18px;font-size:10px}.dbl{font-size:10px}
+ .acts{flex-direction:row;gap:6px}.acts button{flex:1;min-height:32px;padding:0 6px;justify-content:center;font-size:11px}
+ /* het bord staat los van het paneel: altijd precies de schermhoogte, hoe lang het paneel ook is */
+ .mid{position:fixed;top:0;bottom:0;right:0;left:calc(clamp(170px,26vw,230px) + max(8px,env(safe-area-inset-left)) + 10px)}
+ .app{height:100%;overflow:hidden}
  .chat{bottom:8px;right:8px;max-height:calc(100vh - 16px)}
  .confirm{bottom:12px;left:calc(50% + 110px)}
 }
