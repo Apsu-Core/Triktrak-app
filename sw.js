@@ -1,6 +1,6 @@
 // Service worker: bewaart het spel op het apparaat, zodat het ook zonder internet start.
 // Verhoog VERSION bij elke nieuwe versie van het spel, dan haalt het apparaat de nieuwe bestanden op.
-const VERSION = 'tt-v2';
+const VERSION = 'tt-v3';
 const CORE = [
   './', './index.html', './engine.js', './bot.js', './manifest.webmanifest',
   './assets/trictrac_set.gltf.json', './assets/background.jpg', './assets/lion.gif', './assets/leaf.gif',

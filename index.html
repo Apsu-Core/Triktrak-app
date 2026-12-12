@@ -339,16 +339,20 @@ const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.3;
 
-const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 300);
+// Telefoon of tablet (aanraakscherm): lichtere gloed
+const MOBILE = matchMedia('(pointer: coarse)').matches;
+// near niet te klein: dan meet de diepte fijn genoeg en flikkeren dunne laagjes niet (vooral op telefoons)
+const camera = new THREE.PerspectiveCamera(30, 1.6, 3, 400);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enablePan = false; controls.enableDamping = true;
-controls.maxPolarAngle = 1.0; controls.minPolarAngle = 0; controls.minDistance = 8; controls.maxDistance = 200;
+controls.maxPolarAngle = 1.0; controls.minPolarAngle = 0; controls.minDistance = 8; controls.maxDistance = 120;
 // alleen kantelen (tot recht van boven) en zoomen; het bord ronddraaien staat uit
 controls.minAzimuthAngle = 0; controls.maxAzimuthAngle = 0;
 let userCam = false; // true zodra de speler zelf zoomt of kantelt: dan blijft het beeld staan
 controls.addEventListener('start', () => { userCam = true; });
 
-const composer = new EffectComposer(renderer);
+// eigen beeldbuffer met anti-aliasing (4 samples), anders zet de gloed-laag het gladmaken van randen uit
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(512, 512, { type: THREE.HalfFloatType, samples: 4 }));
 composer.addPass(new RenderPass(scene, camera));
 // drempel boven 1: alleen de neonlijnen gloeien, niet de achtergrondfoto
 const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.18, 0.3, 1.0);
@@ -486,6 +490,7 @@ function onModel(g) {
     if ('specularIntensity' in mt && !metal) mt.specularIntensity = 0.2;
     mt.needsUpdate = true; } });
   scene.add(board); BOARD = board;
+  bigEmblems();
   numbersOnRim();
   buildDice();
   applyBoardStyle(boardStyle);
@@ -494,14 +499,35 @@ function onModel(g) {
   if (pendingStart) startGame();
 }
 
+// Logo's op de schijven groter maken en 1 mm boven de schijf laten zweven (anders flikkeren ze op telefoons)
+function bigEmblems() {
+  for (const name of ['Checker_White_Lion', 'Checker_White_Leaf', 'Checker_Black_Lion', 'Checker_Black_Leaf']) {
+    const o = MODEL.getObjectByName(name); if (!o) continue;
+    o.traverse((m) => {
+      if (!m.isMesh) return;
+      const mats = [].concat(m.material), g = m.geometry, pos = g.attributes.position;
+      const ei = mats.findIndex((mt) => /^Emblem/.test(mt.name)); if (ei < 0) return;
+      const emat = mats[ei]; emat.polygonOffset = true; emat.polygonOffsetFactor = -4; emat.polygonOffsetUnits = -4; emat.depthWrite = false;
+      if (m.userData.bigDone) return; m.userData.bigDone = true;
+      // welke punten horen bij het logo: via de materiaalgroep, of de hele mesh als die alleen het logo is
+      const groups = Array.isArray(m.material) ? g.groups.filter((gr) => gr.materialIndex === ei) : [{ start: 0, count: g.index ? g.index.count : pos.count }];
+      const vs = new Set();
+      for (const gr of groups) for (let i = gr.start; i < gr.start + gr.count; i++) vs.add(g.index ? g.index.getX(i) : i);
+      // in Blender-meters: straal x 1,2 en 1 mm omhoog (as van de schijf is y in glTF)
+      for (const v of vs) pos.setXYZ(v, pos.getX(v) * 1.2, pos.getY(v) + 0.001, pos.getZ(v) * 1.2);
+      pos.needsUpdate = true; g.computeBoundingSphere();
+    });
+  }
+}
+
 // Puntnummers op de gouden boven- en onderrand, donker op goud
 function numbersOnRim() {
   const tex = (txt) => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
     g.font = '800 70px Rubik, system-ui, sans-serif'; g.fillStyle = '#1b1406'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 52);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   document.fonts.ready.then(() => { for (let pt = 1; pt <= 24; pt++) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshBasicMaterial({ map: tex(String(pt)), transparent: true, depthWrite: false }));
-    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.215, isBottom(pt) ? FZ + 0.15 : -FZ - 0.15); rimNumGroup.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshBasicMaterial({ map: tex(String(pt)), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.225, isBottom(pt) ? FZ + 0.15 : -FZ - 0.15); rimNumGroup.add(m);
   } });
 }
 
@@ -524,7 +550,7 @@ function applyBoardStyle(s) {
       mt.roughness = Math.max(mt.roughness, metal ? 0.45 : 0.6); mt.envMapIntensity = metal ? 0.35 : 0.15;
       if ('transmission' in mt) mt.transmission = 0; if ('specularIntensity' in mt && !metal) mt.specularIntensity = 0.25;
       // zoals in de render: felle witte neonranden, berijpt witte punten, zwarte punten met zilveren rand, donker rookglas voor bar en middenstuk
-      if (n === 'Point_Line_White_Neon') mt.emissiveIntensity = 3.2;
+      if (n === 'Point_Line_White_Neon') mt.emissiveIntensity = MOBILE ? 1.3 : 1.6; // half zo fel als eerst: rustiger op het scherm
       if (n === 'Point_Line_Black_Silver') { mt.roughness = 0.35; mt.envMapIntensity = 0.5; }
       if (n === 'Point_Fill_White_Frost') { mt.emissiveIntensity = 1; mt.emissive.setRGB(0.2, 0.2, 0.2); mt.color.set('#c4c6c2'); mt.transparent = true; mt.opacity = 0.72; mt.roughness = 0.8; }
       if (n === 'Point_Fill_Black_Gloss') { mt.color.set('#0a0a0b'); mt.roughness = 0.75; mt.envMapIntensity = 0.08; }
@@ -543,13 +569,16 @@ function applyBoardStyle(s) {
       mt.roughness = Math.max(mt.roughness, m2 ? 0.6 : 0.78); mt.envMapIntensity = m2 ? 0.3 : 0.12;
       if ('specularIntensity' in mt && !m2) mt.specularIntensity = 0.2;
     }
+    // dunne laagjes op het bord iets naar voren duwen in de diepte, zodat ze niet door elkaar flikkeren
+    const off = /^Point_Line|^Numbers/.test(n) ? -3 : /^Point_Fill/.test(n) ? -1.5 : 0;
+    mt.polygonOffset = off !== 0; mt.polygonOffsetFactor = off; mt.polygonOffsetUnits = off;
     mt.needsUpdate = true;
   }
   BOARD.visible = !hout;
   BOARD.traverse((o) => { if (o.isMesh && /^Board_Base/.test(o.name)) o.visible = !neonS; });
   const nums = BOARD.getObjectByName('Point_Numbers'); if (nums) nums.visible = false;
   fieldGroup.visible = s === 'marmer'; rimNumGroup.visible = !hout;
-  bloom.strength = neonS ? 0.32 : 0.18;
+  bloom.strength = (neonS ? 0.2 : 0.15) * (MOBILE ? 0.6 : 1);
   if (hout && !WOOD) WOOD = buildWood();
   if (WOOD) WOOD.visible = hout;
   woodSun.visible = hout; rimG.visible = rimR.visible = !hout;
@@ -579,7 +608,7 @@ function buildWood() {
   const tTab = woodTex('#24170f', '#0e0804', '#3a271a', 41, { lines: 120 });
   const add = (m) => { m.castShadow = m.receiveShadow = true; G.add(m); return m; };
   const box = (w, h, d, mat, x, y, z, r = 0.06) => { const m = add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat)); m.position.set(x, y, z); return m; };
-  const table = add(new THREE.Mesh(new THREE.PlaneGeometry(80, 60), wm(tTab, [6, 6], 0.75))); table.rotation.x = -Math.PI / 2; table.position.y = -0.36; table.castShadow = false;
+  const table = add(new THREE.Mesh(new THREE.PlaneGeometry(700, 700), wm(tTab, [52, 52], 0.75))); table.rotation.x = -Math.PI / 2; table.position.y = -0.36; table.castShadow = false;
   const wA = wm(tWal, [1, 1], 0.5), wB = wm(tWal, [1, 1], 0.5); wB.map.rotation = Math.PI / 2;
   for (const [a, b] of [[LX0 - 0.45, LX0 + 6 * PW + 0.42], [RX0 - 0.42, TRAYX + 2 * TRW + 0.65]]) {
     const cx = (a + b) / 2, w = b - a;
@@ -595,16 +624,17 @@ function buildWood() {
   for (const x0 of [LX0, RX0]) { const f = add(new THREE.Mesh(new THREE.BoxGeometry(6 * PW, 0.1, 2 * FZ), oak)); f.position.set(x0 + 3 * PW, -0.05, 0); }
   box(GAP - 0.74, 0.12, 2 * FZ + 0.9, new THREE.MeshStandardMaterial({ color: '#0d0907', roughness: 0.8 }), BARX, -0.1, 0, 0.02);
   const red = wm(tRed, [0.5, 1], 0.5), eb = wm(tEb, [0.5, 1], 0.45);
+  for (const m of [red, eb]) Object.assign(m, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const tri = (() => { const sh = new THREE.Shape(); sh.moveTo(-PW / 2, 0); sh.lineTo(PW / 2, 0); sh.lineTo(0, FZ - TIP); sh.closePath(); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; })();
-  for (let pt = 1; pt <= 24; pt++) { const bot = isBottom(pt), m = add(new THREE.Mesh(tri, pt % 2 ? red : eb)); m.castShadow = false; m.position.set(ptX(pt), 0.003, bot ? FZ : -FZ); m.rotation.y = bot ? 0 : Math.PI; }
+  for (let pt = 1; pt <= 24; pt++) { const bot = isBottom(pt), m = add(new THREE.Mesh(tri, pt % 2 ? red : eb)); m.castShadow = false; m.renderOrder = 1; m.position.set(ptX(pt), 0.012, bot ? FZ : -FZ); m.rotation.y = bot ? 0 : Math.PI; }
   const felt = new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: 0.95 });
   for (const p of [1, 2]) for (const k of [0, 1]) { const m = add(new THREE.Mesh(new THREE.BoxGeometry(TRW, 0.04, TRL), felt)); m.position.set(TRAYX + TRW / 2 + k * (TRW + 0.2), -0.02, trayZ(p)); }
   document.fonts.ready.then(() => { for (let pt = 1; pt <= 24; pt++) {
     const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
     g.font = '500 40px Rubik, sans-serif'; g.fillStyle = 'rgba(232,206,160,.9)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(pt), 64, 34);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.35), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
-    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.245, isBottom(pt) ? FZ + 0.23 : -FZ - 0.23); G.add(m);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.35), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.26, isBottom(pt) ? FZ + 0.23 : -FZ - 0.23); G.add(m);
   } });
   return G;
 }
