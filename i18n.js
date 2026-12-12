@@ -1,6 +1,7 @@
 // Alle teksten van het spel, per taal. Vaste woorden (NL): beginvak, thuisvak, startbakje, uitbakje, bar.
 // {naam} in een tekst wordt ingevuld door T().
-export const LANGS = { nl: 'Nederlands', de: 'Deutsch', en: 'English', tr: 'Türkçe' };
+// Standaardtaal is Engels; Nederlands, Duits en Turks als de telefoon op die taal staat (of zelf gekozen)
+export const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch', tr: 'Türkçe' };
 
 const nl = {
   nameLabel: 'Naam', namePh1: 'Jouw naam', namePh2: 'Naam van speler 2',
@@ -301,12 +302,12 @@ const tr = {
 export const STR = { nl, de, en, tr };
 
 export function detectLang() {
-  for (const l of navigator.languages || [navigator.language || 'nl']) { const k = String(l).slice(0, 2).toLowerCase(); if (STR[k]) return k; }
-  return 'nl';
+  for (const l of navigator.languages || [navigator.language || 'en']) { const k = String(l).slice(0, 2).toLowerCase(); if (STR[k]) return k; }
+  return 'en';
 }
 
 export function T(lang, key, vars) {
-  let s = (STR[lang] && STR[lang][key]) ?? STR.nl[key] ?? key;
+  let s = (STR[lang] && STR[lang][key]) ?? STR.en[key] ?? STR.nl[key] ?? key;
   if (vars && typeof s === 'string') s = s.replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
   return s;
 }

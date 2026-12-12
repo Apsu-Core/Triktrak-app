@@ -1,5 +1,8 @@
 ﻿# Tric Trac 3D
 
-Speel Tric Trac (de Nederlandse variant van backgammon) in 3D: https://apsu-core.github.io/Triktrak-app/
+Play Tric Trac, the Dutch variant of backgammon, in 3D: https://apsu-core.github.io/Triktrak-app/
 
-De app is te installeren op telefoon en computer en werkt na de eerste keer ook zonder internet.
+- Installable on phone and computer, works offline after the first visit
+- Play against the computer (easy, normal, hard) or with a friend nearby (QR code, no server)
+- Rules with pictures, tips, a coach and 6 practice lessons
+- English by default; Dutch, German and Turkish can be chosen on the start screen

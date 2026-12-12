@@ -1,8 +1,8 @@
 {
   "name": "Tric Trac 3D",
   "short_name": "Tric Trac",
-  "description": "Tric Trac, de Nederlandse variant van backgammon, in 3D.",
-  "lang": "nl",
+  "description": "Tric Trac, the Dutch variant of backgammon, in 3D. Play against the computer or with a friend nearby.",
+  "lang": "en",
   "id": "./",
   "start_url": "./",
   "scope": "./",

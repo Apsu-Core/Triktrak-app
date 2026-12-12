@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl" translate="no">
+<html lang="en" translate="no">
 <head>
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Tric Trac">
-<title>Tric Trac Neon 3D</title>
+<title>Tric Trac 3D</title>
 <meta name="claude:search" content="Tric Trac in een neon reggae-stijl: een glazen backgammon-bord met een gouden rand, wit en zwart oplichtende punten en witte en zwarte glazen schijven, gemaakt in Blender. Elke speler kiest bij de start een leeuw of een blad als embleem op zijn schijven en gooit met een eigen paar dobbelstenen. Spelerskaarten, voortgangsbalk, zet terug en een chatvenster op een kleurrijke achtergrond.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -396,8 +396,9 @@ const saveProfile = () => { try { localStorage.setItem('tt-profile', JSON.string
 const cleanName = (s, d) => (String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || d);
 const NAME = { 1: PROFILE.names[1], 2: PROFILE.names[2] };
 // ---------- Taal: eigen vertalingen (nl, de, en, tr), automatisch van het toestel of zelf gekozen ----------
-let LANG = 'nl';
-try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : detectLang(); } catch (e) { LANG = detectLang(); }
+let LANG = 'en';
+// iedereen begint in het Engels; andere talen kies je zelf in het startscherm (en die keuze wordt onthouden)
+try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : 'en'; } catch (e) { LANG = 'en'; }
 const _t = (k, v) => T(LANG, k, v);
 function applyStatic() {
   document.documentElement.lang = LANG;
@@ -1000,7 +1001,7 @@ function doRoll() {
 }
 
 // ---------- Tips op het moment zelf ----------
-const TIPS = new Proxy({}, { get: (_, id) => STR[LANG].tips[id] || STR.nl.tips[id] }); // teksten in i18n.js
+const TIPS = new Proxy({}, { get: (_, id) => STR[LANG].tips[id] || STR.en.tips[id] }); // teksten in i18n.js
 let tipsOn = true, guideOn = false, tipSeen = {}, tipQueue = [];
 try { tipsOn = localStorage.getItem('tt-tips') !== 'off'; guideOn = localStorage.getItem('tt-guide') === 'on'; tipSeen = JSON.parse(localStorage.getItem('tt-tips-seen') || '{}'); } catch (e) {}
 const tipCard = document.getElementById('tipCard');
@@ -1108,7 +1109,7 @@ function boardFig(kind) {
   return s + '</svg>';
 }
 function renderRules() {
-  const secs = STR[LANG].rulesSections || STR.nl.rulesSections;
+  const secs = STR[LANG].rulesSections || STR.en.rulesSections;
   document.getElementById('rulesBody').innerHTML = secs.map((sec) =>
     `<section><h2>${sec.h}</h2>${sec.p.map((p, i) => `<p>${sec.n && i === sec.p.length - 1 ? `<span class="new">${_t('newTag')}</span> ` : ''}${p}</p>`).join('')}${sec.fig ? boardFig(sec.fig) : ''}</section>`).join('');
 }
@@ -1153,7 +1154,7 @@ document.getElementById('lesPlaces').addEventListener('click', () => { lessonCar
 let lesson = -1, lessonDone = false, lessonRetryT = null;
 const lessonCard = document.getElementById('lessonCard');
 function showLesson(full) {
-  const L = (STR[LANG].lessons || STR.nl.lessons)[lesson];
+  const L = (STR[LANG].lessons || STR.en.lessons)[lesson];
   document.getElementById('lesTitle').textContent = _t('lesTitle', { i: lesson + 1, n: LESSONS.length, t: L.title });
   document.getElementById('lesTask').textContent = lessonDone ? _t('lesDone') : _t('lesTask', { t: L.task });
   document.getElementById('lesText').textContent = lessonDone ? L.done : L.intro;
