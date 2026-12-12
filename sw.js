@@ -1,8 +1,8 @@
 // Service worker: bewaart het spel op het apparaat, zodat het ook zonder internet start.
 // Verhoog VERSION bij elke nieuwe versie van het spel, dan haalt het apparaat de nieuwe bestanden op.
-const VERSION = 'tt-v7';
+const VERSION = 'tt-v8';
 const CORE = [
-  './', './index.html', './engine.js', './bot.js', './lessons.js', './i18n.js', './manifest.webmanifest',
+  './', './index.html', './engine.js', './bot.js', './lessons.js', './i18n.js', './net.js', './manifest.webmanifest',
   './assets/trictrac_set.gltf.json', './assets/background.jpg', './assets/lion.gif', './assets/leaf.gif',
   './assets/emblem_lion_black.png', './assets/emblem_lion_white.png', './assets/emblem_leaf_black.png', './assets/emblem_leaf_white.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon.png',
@@ -10,6 +10,8 @@ const CORE = [
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js',
   'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.core.min.js',
+  'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/+esm',
+  'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/+esm',
 ];
 
 self.addEventListener('install', (e) => {

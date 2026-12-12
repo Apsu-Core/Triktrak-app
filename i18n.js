@@ -3,6 +3,10 @@
 export const LANGS = { nl: 'Nederlands', de: 'Deutsch', en: 'English', tr: 'Türkçe' };
 
 const nl = {
+  netSection: 'Samen spelen in de buurt', netHost: 'Spel maken', netJoin: 'Meedoen', netHint: 'Beide toestellen op hetzelfde wifi, of de ene telefoon zet zijn hotspot aan en de andere maakt daar verbinding mee.',
+  netHostStep: 'Je vriend kiest Meedoen en scant deze code. Op zijn scherm komt dan een tweede code: druk op Scan de code en scan die.', netJoinStep1: 'Scan de code op het scherm van je vriend.', netJoinStep2: 'Laat je vriend nu deze code scannen.',
+  netScan: 'Scan de code', netCopy: 'Kopieer code', netPaste: 'Plak code', netPasteGo: 'Verbinden', netWait: 'Verbinden...', netOk: 'Verbonden! Jij speelt met {c}.', netLost: 'Verbinding verbroken', netCopied: 'Code gekopieerd: stuur hem bijvoorbeeld in een berichtje.',
+  netNoCam: 'De camera werkt hier niet. Gebruik Kopieer code en Plak code, bijvoorbeeld via een berichtje.', netBad: 'Dit is geen geldige Tric Trac-code.', netFail: 'Verbinden lukt niet op dit toestel.', netYou: 'jij', netWhite: 'wit', netBlack: 'zwart', netOnlyHost: 'Alleen wie het spel gemaakt heeft, kan een nieuw spel starten.',
   langLabel: 'Taal',
   loading: 'Bord wordt geladen...', loadingPct: 'Bord wordt geladen... {p}%', loadFail: 'Het bord kon niet laden. Ververs de pagina.', loadFailBtn: 'Bord kon niet laden, ververs de pagina',
   goal: 'Wie als eerste alles uitspeelt, wint', p1tag: 'Speler 1 · wit', p2tag: 'Speler 2 · zwart',
@@ -72,6 +76,10 @@ const nl = {
 };
 
 const de = {
+  netSection: 'Zusammen spielen in der Nähe', netHost: 'Spiel erstellen', netJoin: 'Mitspielen', netHint: 'Beide Geräte im selben WLAN, oder ein Handy schaltet seinen Hotspot ein und das andere verbindet sich damit.',
+  netHostStep: 'Dein Freund wählt Mitspielen und scannt diesen Code. Auf seinem Bildschirm erscheint dann ein zweiter Code: drücke Code scannen und scanne ihn.', netJoinStep1: 'Scanne den Code auf dem Bildschirm deines Freundes.', netJoinStep2: 'Lass jetzt deinen Freund diesen Code scannen.',
+  netScan: 'Code scannen', netCopy: 'Code kopieren', netPaste: 'Code einfügen', netPasteGo: 'Verbinden', netWait: 'Verbinde...', netOk: 'Verbunden! Du spielst mit {c}.', netLost: 'Verbindung getrennt', netCopied: 'Code kopiert: schick ihn zum Beispiel per Nachricht.',
+  netNoCam: 'Die Kamera funktioniert hier nicht. Nutze Code kopieren und Code einfügen, zum Beispiel per Nachricht.', netBad: 'Das ist kein gültiger Tric-Trac-Code.', netFail: 'Verbinden klappt auf diesem Gerät nicht.', netYou: 'du', netWhite: 'Weiß', netBlack: 'Schwarz', netOnlyHost: 'Nur wer das Spiel erstellt hat, kann ein neues Spiel starten.',
   langLabel: 'Sprache',
   loading: 'Brett wird geladen...', loadingPct: 'Brett wird geladen... {p}%', loadFail: 'Das Brett konnte nicht geladen werden. Lade die Seite neu.', loadFailBtn: 'Brett nicht geladen, Seite neu laden',
   goal: 'Wer zuerst alle Steine abträgt, gewinnt', p1tag: 'Spieler 1 · weiß', p2tag: 'Spieler 2 · schwarz',
@@ -141,6 +149,10 @@ const de = {
 };
 
 const en = {
+  netSection: 'Play together nearby', netHost: 'Create game', netJoin: 'Join', netHint: 'Both devices on the same Wi-Fi, or one phone turns on its hotspot and the other connects to it.',
+  netHostStep: 'Your friend chooses Join and scans this code. A second code then appears on their screen: press Scan code and scan it.', netJoinStep1: 'Scan the code on your friend\'s screen.', netJoinStep2: 'Now let your friend scan this code.',
+  netScan: 'Scan code', netCopy: 'Copy code', netPaste: 'Paste code', netPasteGo: 'Connect', netWait: 'Connecting...', netOk: 'Connected! You play {c}.', netLost: 'Connection lost', netCopied: 'Code copied: send it in a message, for example.',
+  netNoCam: 'The camera does not work here. Use Copy code and Paste code, for example via a message.', netBad: 'This is not a valid Tric Trac code.', netFail: 'Connecting does not work on this device.', netYou: 'you', netWhite: 'white', netBlack: 'black', netOnlyHost: 'Only the player who created the game can start a new one.',
   langLabel: 'Language',
   loading: 'Loading board...', loadingPct: 'Loading board... {p}%', loadFail: 'The board could not load. Please refresh the page.', loadFailBtn: 'Board did not load, refresh the page',
   goal: 'First to bear off everything wins', p1tag: 'Player 1 · white', p2tag: 'Player 2 · black',
@@ -210,6 +222,10 @@ const en = {
 };
 
 const tr = {
+  netSection: 'Yakında birlikte oyna', netHost: 'Oyun kur', netJoin: 'Katıl', netHint: 'İki cihaz aynı Wi-Fi ağında olsun, ya da bir telefon hotspotunu açsın ve diğeri ona bağlansın.',
+  netHostStep: 'Arkadaşın Katıl\'ı seçip bu kodu tarar. Sonra onun ekranında ikinci bir kod çıkar: Kodu tara\'ya bas ve onu tara.', netJoinStep1: 'Arkadaşının ekranındaki kodu tara.', netJoinStep2: 'Şimdi arkadaşın bu kodu tarasın.',
+  netScan: 'Kodu tara', netCopy: 'Kodu kopyala', netPaste: 'Kodu yapıştır', netPasteGo: 'Bağlan', netWait: 'Bağlanıyor...', netOk: 'Bağlandı! {c} ile oynuyorsun.', netLost: 'Bağlantı koptu', netCopied: 'Kod kopyalandı: örneğin bir mesajla gönder.',
+  netNoCam: 'Kamera burada çalışmıyor. Kodu kopyala ve Kodu yapıştır\'ı kullan, örneğin bir mesajla.', netBad: 'Bu geçerli bir Tric Trac kodu değil.', netFail: 'Bu cihazda bağlantı kurulamıyor.', netYou: 'sen', netWhite: 'beyaz', netBlack: 'siyah', netOnlyHost: 'Yeni oyunu sadece oyunu kuran başlatabilir.',
   langLabel: 'Dil',
   loading: 'Tahta yükleniyor...', loadingPct: 'Tahta yükleniyor... {p}%', loadFail: 'Tahta yüklenemedi. Sayfayı yenileyin.', loadFailBtn: 'Tahta yüklenemedi, sayfayı yenileyin',
   goal: 'Tüm taşlarını ilk toplayan kazanır', p1tag: 'Oyuncu 1 · beyaz', p2tag: 'Oyuncu 2 · siyah',

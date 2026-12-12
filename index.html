@@ -217,6 +217,9 @@ button[hidden]{display:none!important}
 .hint{border-color:rgba(120,220,255,.6);color:#bfefff}
 .lesson .task{font-size:13px;font-weight:700}.lesson.small p{display:none}.lesson .yes{border-color:var(--y)}.lesson.done{border-color:var(--g);box-shadow:0 0 18px rgba(61,255,143,.35)}
 .rules .row2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.netbox{width:min(460px,100%);align-items:center;text-align:center}.netbox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}.netbox .row[hidden]{display:none}
+#netQR{width:min(300px,80vw);height:auto;border-radius:10px;image-rendering:pixelated}#netCam{width:min(320px,80vw);border-radius:12px;background:#000}
+#netText{flex:1 1 220px;font:12px/1.3 monospace;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:8px}.soft{color:var(--soft)}.netbtn{border-color:rgba(61,255,143,.5)}
 .fig{display:block;width:100%;max-width:440px;margin:8px auto 4px;border-radius:10px;background:rgba(0,0,0,.25)}
 .lanrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lang{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
@@ -321,6 +324,19 @@ button[hidden]{display:none!important}
     <div class="row2"><button class="go" id="rulesLessons" data-i18n="rulesLessons">Oefen met 6 korte lessen</button><button class="go" id="rulesClose" data-i18n="close">Sluiten</button></div>
   </div>
 </div>
+<div class="pick" id="netBox" hidden role="dialog" aria-modal="true" aria-labelledby="netTitle">
+  <div class="glass box netbox">
+    <h1 id="netTitle" data-i18n="netSection">Samen spelen in de buurt</h1>
+    <p id="netStep"></p>
+    <canvas id="netQR" hidden></canvas>
+    <video id="netCam" hidden muted playsinline></video>
+    <div class="row"><button type="button" id="netScan" hidden data-i18n="netScan">Scan de code</button><button type="button" id="netCopy" data-i18n="netCopy">Kopieer code</button><button type="button" id="netPasteShow" data-i18n="netPaste">Plak code</button></div>
+    <div class="row" id="netPasteRow" hidden><textarea id="netText" rows="3" spellcheck="false"></textarea><button type="button" id="netPasteGo" data-i18n="netPasteGo">Verbinden</button></div>
+    <p id="netStatus" class="soft"></p>
+    <small class="soft" data-i18n="netHint"></small>
+    <button class="go" id="netClose" data-i18n="close">Sluiten</button>
+  </div>
+</div>
 <div class="glass ask confirm" id="iosHelp" hidden><b data-i18n="iosHelp">Installeren op iPhone of iPad</b><button id="iosOk" data-i18n="ok">Begrepen</button></div>
 <div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes" data-i18n="resignYes">Ja, opgeven</button><button id="resignNo" data-i18n="resignNo">Nee, verder spelen</button></div>
 
@@ -333,6 +349,7 @@ button[hidden]{display:none!important}
       <button type="button" class="rulesLink" id="pickRules" data-i18n="readRules">Spelregels lezen</button>
       <button type="button" class="rulesLink" id="pickLessons" data-i18n="lessonsBtn">Oefenlessen (6)</button>
     </div></div>
+    <div class="col"><h2 data-i18n="netSection">Samen spelen in de buurt</h2><div class="helps"><button type="button" class="rulesLink netbtn" id="netHostBtn" data-i18n="netHost">Spel maken</button><button type="button" class="rulesLink netbtn" id="netJoinBtn" data-i18n="netJoin">Meedoen</button><small class="soft" data-i18n="netHint">Beide toestellen op hetzelfde wifi</small></div></div>
     <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
     <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
@@ -361,6 +378,7 @@ import { P1, P2, NAAM, plek, other, newGame, clone, dir, entryPoint, distOff, in
 import { chooseMoves, acceptFirstRoll, LEVELS } from './bot.js';
 import { LESSONS, lessonState } from './lessons.js';
 import { STR, LANGS, T, detectLang } from './i18n.js';
+import * as NET from './net.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -884,9 +902,9 @@ function renderHud() {
   document.getElementById('queue').innerHTML = state.stage === 'move' ? state.queue.map((v, i) => `<span class="chip${i === 0 ? ' next' : ''}">${v}</span>`).join('') : '';
   document.getElementById('dbl').textContent = state.doubleCount ? _t('dbl', { n: state.doubleCount }) : '';
   const rb = document.getElementById('rollBtn');
-  rb.disabled = !started || lesson >= 0 || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
+  rb.disabled = !started || lesson >= 0 || !!choosing || (net && state.stage === 'rolloff' && net.me !== 1) || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
   rb.textContent = state.stage === 'rolloff' ? _t('rolloff') : _t('roll');
-  document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current);
+  document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current) || !!net;
   updateHint();
 }
 let msgT;
@@ -910,6 +928,7 @@ function doMove(m) {
   moveMesh(p, m.from, m.to);
 }
 function playMove(m) {
+  netSend({ t: 'move', m, n: selCount });
   const n = state.log.length;
   history.push(state); const mover = state.current; doMove(m);
   if (typeof m.to === 'number' && inHome(mover, m.to) && !isBot(mover)) tip('home');
@@ -936,12 +955,16 @@ function onPick(ud) {
   clickSource(ud.kind);
 }
 let busy = false;
-document.getElementById('rollBtn').addEventListener('click', () => { if (!isBot(state.current) || state.stage === 'rolloff') doRoll(); });
+document.getElementById('rollBtn').addEventListener('click', () => {
+  if (net) { if (busy || !started) return; if (state.stage === 'rolloff' ? net.me === 1 : state.current === net.me) { netSend({ t: 'roll' }); doRoll(); } return; }
+  if (!isBot(state.current) || state.stage === 'rolloff') doRoll();
+});
+const nextDie = () => (net ? net.dice() : rollDie());
 function doRoll() {
   if (busy || !started) return;
   const n = state.log.length;
   if (state.stage === 'rolloff') {
-    const a = rollDie(), b = rollDie();
+    const a = nextDie(), b = nextDie();
     state = rollOff(state, a, b); throwRollOff(a, b); lastWasRollOff = true;
     busy = true; renderHud();
     setTimeout(() => {
@@ -953,7 +976,7 @@ function doRoll() {
     return;
   }
   if (state.stage === 'roll') {
-    const a = rollDie(), b = rollDie(), p = state.current;
+    const a = nextDie(), b = nextDie(), p = state.current;
     preRoll = state;
     state = roll(state, a, b); history = []; throwDice(a, b, p); lastWasRollOff = false; lastThrower = p;
     busy = true; renderHud();
@@ -1160,8 +1183,9 @@ document.getElementById('rulesLessons').addEventListener('click', () => startLes
 // ---------- Bot: speler 2 als computertegenstander ----------
 let opp = 'human', botTimer = null, botPlan = [];
 try { const o = localStorage.getItem('tt-opp'); if (o === 'human' || LEVELS[o]) opp = o; } catch (e) {}
-function isBot(p) { return opp !== 'human' && p === 2 && lesson < 0; }
+function isBot(p) { if (net) return p !== net.me; return opp !== 'human' && p === 2 && lesson < 0; }
 function botTick() {
+  if (net) return;
   if (botTimer || !started || !isBot(state.current) || state.stage === 'over' || busy || !pick.hidden) return;
   const later = (ms, fn) => { botTimer = setTimeout(() => { botTimer = null; if (started && isBot(state.current) && state.stage !== 'over' && !busy && pick.hidden) fn(); }, ms); };
   if (choosing === 2) return later(1100, () => {
@@ -1189,23 +1213,26 @@ function showAsk(p) {
   askEl.hidden = false; document.getElementById('askYes').focus();
 }
 document.getElementById('askYes').addEventListener('click', () => {
-  const p = choosing; if (!p) return; firstDone[p] = true; choosing = 0; askEl.hidden = true;
+  const p = choosing; if (!p) return; netSend({ t: 'ask', yes: true }); firstDone[p] = true; choosing = 0; askEl.hidden = true;
   const n = Math.max(0, state.log.length - 3); autoSelect(); afterLog(n); refresh();
 });
 document.getElementById('askNo').addEventListener('click', () => {
-  if (!choosing) return; choosing = 0; askEl.hidden = true;
+  if (!choosing) return; netSend({ t: 'ask', yes: false }); choosing = 0; askEl.hidden = true;
   state = preRoll; dice.forEach((d) => (d.visible = false)); autoSelect(); refresh();
   flash(_t('fAgain'), 1200);
 });
 function resetGame() { firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
-document.getElementById('newBtn').addEventListener('click', () => { openPicker(true); });
+document.getElementById('newBtn').addEventListener('click', () => {
+  if (net) { if (net.me !== 1) return flash(_t('netOnlyHost'), 2000); netSend({ t: 'new' }); resetGame(); return; }
+  openPicker(true);
+});
 document.getElementById('embBtn').addEventListener('click', () => { openPicker(false); });
 document.getElementById('camBtn').addEventListener('click', () => fitCamera(true));
 // Opgeven: de speler die aan de beurt is geeft op, de ander wint
 const resignAsk = document.getElementById('resignAsk');
 document.getElementById('resignBtn').addEventListener('click', () => {
   if (!started || state.stage === 'over' || lesson >= 0) return;
-  const p = opp !== 'human' ? 1 : (state.current || 1);
+  const p = net ? net.me : opp !== 'human' ? 1 : (state.current || 1);
   document.getElementById('resignText').textContent = _t('resignQ', { a: NAME[p], b: NAME[3 - p] });
   resignAsk.dataset.p = p; resignAsk.hidden = false;
 });
@@ -1213,10 +1240,99 @@ document.getElementById('resignNo').addEventListener('click', () => { resignAsk.
 document.getElementById('resignYes').addEventListener('click', () => {
   resignAsk.hidden = true;
   const p = +resignAsk.dataset.p; if (!p || state.stage === 'over') return;
+  netSend({ t: 'resign', p }); doResign(p);
+});
+function doResign(p) {
   choosing = 0; askEl.hidden = true;
   state = { ...state, stage: 'over', winner: 3 - p, queue: [], log: [...state.log, `${NAME[p]} geeft op. ${NAME[3 - p]} wint!`] };
   history = []; selected = null; refresh(); flash(_t('resignDone', { a: NAME[p], b: NAME[3 - p] }), 4000);
-});
+}
+
+// ---------- Samen spelen in de buurt (2 toestellen, rechtstreeks) ----------
+// net = { me: 1 (maker, wit) of 2 (meedoen, zwart), ch: datakanaal, dice: gedeelde stenen }
+let net = null, netApplying = false, netSession = null, netScanStop = null;
+const netQueue = [];
+function netSend(msg) { if (!net || netApplying || !net.ch || net.ch.readyState !== 'open') return; try { net.ch.send(JSON.stringify(msg)); } catch (e) {} }
+function netApply(msg) {
+  // wacht tot een worp-animatie klaar is, zodat beide toestellen alles in dezelfde volgorde doen
+  if (busy) { netQueue.push(msg); return setTimeout(netDrain, 300); }
+  netApplying = true;
+  try {
+    if (msg.t === 'roll') doRoll();
+    else if (msg.t === 'move') { selCount = msg.n || 1; selected = msg.m.from; playMove(msg.m); }
+    else if (msg.t === 'ask') document.getElementById(msg.yes ? 'askYes' : 'askNo').click();
+    else if (msg.t === 'resign') doResign(msg.p);
+    else if (msg.t === 'new') resetGame();
+    else if (msg.t === 'chat') addMsg(String(msg.text).slice(0, 200), 3 - net.me);
+  } finally { netApplying = false; }
+}
+function netDrain() { while (netQueue.length && !busy) netApply(netQueue.shift()); if (netQueue.length) setTimeout(netDrain, 300); }
+function netOpen(ch, me) {
+  const seed = (crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
+  net = { me, ch, seed, other: null, dice: null };
+  ch.onmessage = (e) => {
+    let msg; try { msg = JSON.parse(e.data); } catch (x) { return; }
+    if (msg.t === 'hello') {
+      net.other = msg;
+      if (EMB[msg.emblem]) choice[3 - me] = msg.emblem;
+      // stenen: het getal van de maker en dat van de ander samen; geen van beide bepaalt het alleen
+      net.dice = NET.sharedDice(me === 1 ? net.seed : msg.seed, me === 1 ? msg.seed : net.seed);
+      netStartGame();
+      return;
+    }
+    if (net.dice) netApply(msg);
+  };
+  ch.onclose = () => { if (!net) return; net = null; flash(_t('netLost'), 3000); setNetNames(); refresh(); };
+  ch.send(JSON.stringify({ t: 'hello', seed, emblem: choice[me] }));
+  netStatus(_t('netOk', { c: me === 1 ? _t('netWhite') : _t('netBlack') }));
+}
+function setNetNames() {
+  NAME[2] = net ? 'Queen Mari' : (opp === 'human' ? 'Queen Mari' : `${_t('botName')} · ${_t(opp)}`);
+  for (const p of [1, 2]) document.querySelector(`#card${p} .name`).textContent = NAME[p] + (net && net.me === p ? ` (${_t('netYou')})` : '');
+}
+function netStartGame() {
+  netCloseBox(); lesson = -1; lessonCard.hidden = true; clearTimeout(botTimer); botTimer = null;
+  pickerResets = true; startGame(); setNetNames(); refresh();
+  flash(_t('netOk', { c: net.me === 1 ? _t('netWhite') : _t('netBlack') }), 3000);
+}
+// venster met QR-code, camera en plak-code
+const netBox = document.getElementById('netBox'), netQR = document.getElementById('netQR'), netCam = document.getElementById('netCam'), netText = document.getElementById('netText');
+function netStatus(s) { document.getElementById('netStatus').textContent = s; }
+function netStep(s) { document.getElementById('netStep').textContent = s; }
+function netStopScan() { if (netScanStop) { netScanStop(); netScanStop = null; } netCam.hidden = true; }
+function netCloseBox() { netStopScan(); netBox.hidden = true; }
+async function netShowCode(code) {
+  netSession.code = code; netQR.hidden = false; netText.value = code;
+  try { await NET.drawQR(netQR, code); } catch (e) { netQR.hidden = true; }
+}
+async function netScan(onCode) {
+  netStopScan(); netCam.hidden = false; netQR.hidden = true;
+  try { netScanStop = await NET.scanQR(netCam, (code) => { netCam.hidden = true; netScanStop = null; onCode(code); }); }
+  catch (e) { netCam.hidden = true; netStatus(_t('netNoCam')); document.getElementById('netPasteRow').hidden = false; }
+}
+async function netHost() {
+  netBox.hidden = false; pick.hidden = true; netStatus(''); netStep(_t('netHostStep')); document.getElementById('netPasteRow').hidden = true;
+  try { netSession = await NET.host((ch) => netOpen(ch, 1)); } catch (e) { return netStatus(_t('netFail')); }
+  await netShowCode(netSession.code);
+  netSession.onCode = async (code) => { try { await netSession.accept(code); netStatus(_t('netWait')); } catch (e) { netStatus(_t('netBad')); } };
+  document.getElementById('netScan').hidden = false;
+}
+async function netJoin() {
+  netBox.hidden = false; pick.hidden = true; netStatus(''); netStep(_t('netJoinStep1')); netQR.hidden = true; document.getElementById('netPasteRow').hidden = true;
+  netSession = { onCode: async (code) => {
+    try { const s = await NET.join(code, (ch) => netOpen(ch, 2)); netSession.pc = s.pc; netStep(_t('netJoinStep2')); await netShowCode(s.code); document.getElementById('netScan').hidden = true; netStatus(_t('netWait')); }
+    catch (e) { netStatus(_t('netBad')); }
+  } };
+  document.getElementById('netScan').hidden = false;
+  netScan(netSession.onCode);
+}
+document.getElementById('netHostBtn').addEventListener('click', netHost);
+document.getElementById('netJoinBtn').addEventListener('click', netJoin);
+document.getElementById('netScan').addEventListener('click', () => netSession && netScan(netSession.onCode));
+document.getElementById('netCopy').addEventListener('click', async () => { if (!netSession || !netSession.code) return; try { await navigator.clipboard.writeText(netSession.code); netStatus(_t('netCopied')); } catch (e) { netText.hidden = false; netText.select(); } });
+document.getElementById('netPasteShow').addEventListener('click', () => { document.getElementById('netPasteRow').hidden = false; netText.value = ''; netText.hidden = false; netText.focus(); });
+document.getElementById('netPasteGo').addEventListener('click', () => { const v = netText.value.trim(); if (netSession && v && v !== netSession.code) netSession.onCode(v); });
+document.getElementById('netClose').addEventListener('click', () => { netCloseBox(); if (!net) { try { netSession?.pc?.close(); } catch (e) {} netSession = null; openPicker(!started); } });
 
 // ---------- Startscherm: leeuw of blad ----------
 const pick = document.getElementById('pick'), goBtn = document.getElementById('goBtn');
@@ -1353,9 +1469,9 @@ const chat = document.getElementById('chat'), list = document.getElementById('ch
 function addMsg(text, p) { const li = document.createElement('li'); li.className = 'p' + p; li.textContent = text; list.appendChild(li); list.scrollTop = list.scrollHeight; if (!chat.classList.contains('open')) badge.textContent = (+badge.textContent || 0) + 1; }
 document.getElementById('chatBtn').addEventListener('click', () => { chat.classList.toggle('open'); badge.textContent = ''; });
 document.getElementById('chatClose').addEventListener('click', () => chat.classList.remove('open'));
-document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) addMsg(v, state.current || 1); i.value = ''; });
+document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) { addMsg(v, net ? net.me : state.current || 1); netSend({ t: 'chat', text: v }); } i.value = ''; });
 const renderQuick = () => document.getElementById('quick').innerHTML = _t('quick').map((q) => `<button type="button">${q}</button>`).join('');
-document.getElementById('quick').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') addMsg(e.target.textContent, state.current || 1); });
+document.getElementById('quick').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { addMsg(e.target.textContent, net ? net.me : state.current || 1); netSend({ t: 'chat', text: e.target.textContent }); } });
 
 window.__tt = { project(x, z) { const v = new THREE.Vector3(x, 0, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, ptX, FZ, TRAYX, TRW, state: () => state, started: () => started,
   // controle: hoeveel ogen liggen boven als de steen op waarde v valt
@@ -1371,7 +1487,7 @@ langSel.addEventListener('change', () => {
   LANG = langSel.value; try { localStorage.setItem('tt-lang', LANG); } catch (e) {}
   applyStatic(); renderQuick(); renderRules(); renderPicker();
   goBtn.textContent = MODEL ? (pickerResets ? _t('start') : _t('cont')) : _t('boardLoading');
-  if (opp !== 'human') { NAME[2] = `${_t('botName')} · ${_t(opp)}`; document.querySelector('#card2 .name').textContent = NAME[2]; }
+  if (net || opp !== 'human') setNetNames();
   if (lesson >= 0) showLesson(!lessonCard.classList.contains('small'));
   refresh();
 });
