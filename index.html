@@ -109,6 +109,7 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .opt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;border-radius:14px}
 .opt img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 40%;border-radius:10px;background:#f1f1ef}
 .bopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.oppts{grid-template-columns:repeat(4,1fr)}@media(max-width:560px){.oppts{grid-template-columns:repeat(2,1fr)}}
 .bopt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:stretch;border-radius:14px;text-align:left;font-size:13px}
 .bopt small{font-weight:400;color:var(--soft);font-size:11px;line-height:1.25;white-space:normal}
 .bopt .sw{height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.15)}
@@ -285,6 +286,7 @@ button[hidden]{display:none!important}
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="glass box">
     <h1 id="pickTitle">Kies je bord en embleem</h1>
+    <div class="col"><h2>Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2>Bord</h2><div class="bopts" id="bopts"></div></div>
     <p>Het embleem staat op al je schijven. Je kunt hetzelfde kiezen als je tegenstander, de kleur van de schijven is anders.</p>
     <div class="cols">
@@ -308,259 +310,14 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { P1, P2, NAAM, plek, other, newGame, clone, dir, entryPoint, distOff, inHome, allHome, playerPhase, canLand, movesForDie, applyRaw, maxUsable, legalMoves, endTurnOrReroll, checkStuck, rollOff, roll, same, play, rollDie } from './engine.js';
+import { chooseMoves, acceptFirstRoll, LEVELS } from './bot.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 {
-// Tric Trac spelregels (Nederlandse variant). Puur, zonder beeld.
-// Speler 1 loopt 1 -> 24, speler 2 loopt 24 -> 1.
-// Bord: board[1..24] = { owner: 0|1|2, count }.
-
-const P1 = 1, P2 = 2;
-const NAAM = { 1: 'Wit', 2: 'Zwart' };
-const plek = (x) => (x === 'reserve' ? 'naast bord' : x === 'bar' ? 'bar' : x === 'off' ? 'uit' : 'vak ' + x);
-const other = (p) => (p === P1 ? P2 : P1);
-
-function newGame() {
-  const board = [];
-  for (let i = 0; i <= 25; i++) board.push({ owner: 0, count: 0 });
-  return {
-    board,
-    reserve: { 1: 15, 2: 15 }, // naast het bord, nog in te brengen
-    bar: { 1: 0, 2: 0 },
-    off: { 1: 0, 2: 0 }, // uitgespeeld
-    current: 0, // 0 = nog niet bepaald (startworp)
-    stage: 'rolloff', // rolloff | roll | move | over
-    rolloff: { 1: 0, 2: 0 },
-    dice: [0, 0],
-    queue: [],
-    sequential: false, // dubbel / tric trac: reeks op volgorde
-    reroll: false,
-    doubleCount: 0,
-    winner: 0,
-    log: [],
-  };
-}
-
-const clone = (s) => JSON.parse(JSON.stringify(s));
-const dir = (p) => (p === P1 ? 1 : -1);
-// Inbrengpunt voor dobbelwaarde d
-const entryPoint = (p, d) => (p === P1 ? d : 25 - d);
-// Afstand tot uitspelen
-const distOff = (p, pt) => (p === P1 ? 25 - pt : pt);
-const inHome = (p, pt) => (p === P1 ? pt >= 19 : pt <= 6);
-
-function allHome(s, p) {
-  if (s.reserve[p] > 0 || s.bar[p] > 0) return false;
-  for (let i = 1; i <= 24; i++) {
-    const c = s.board[i];
-    if (c.owner === p && c.count > 0 && !inHome(p, i)) return false;
-  }
-  return true;
-}
-
-// Fase per speler: 1 inbrengen, 2 lopen, 3 uitspelen
-function playerPhase(s, p) {
-  if (s.reserve[p] > 0) return 1;
-  return allHome(s, p) ? 3 : 2;
-}
-
-function canLand(s, p, pt) {
-  const c = s.board[pt];
-  return !(c.owner === other(p) && c.count >= 2);
-}
-
-// Alle zetten voor speler p met dobbelwaarde d.
-// Een zet: { from, to, die }  from: 'reserve' | 'bar' | 1..24 ; to: 1..24 | 'off'
-function movesForDie(s, p, d) {
-  const res = [];
-  if (s.bar[p] > 0) {
-    const to = entryPoint(p, d);
-    if (canLand(s, p, to)) res.push({ from: 'bar', to, die: d });
-    return res;
-  }
-  if (s.reserve[p] > 0) {
-    const to = entryPoint(p, d);
-    if (canLand(s, p, to)) res.push({ from: 'reserve', to, die: d });
-    return res;
-  }
-  const home = allHome(s, p);
-  let farthest = 0, farthestPt = 0;
-  if (home) {
-    for (let i = 1; i <= 24; i++) {
-      const c = s.board[i];
-      if (c.owner === p && c.count > 0 && distOff(p, i) > farthest) {
-        farthest = distOff(p, i); farthestPt = i;
-      }
-    }
-  }
-  for (let i = 1; i <= 24; i++) {
-    const c = s.board[i];
-    if (c.owner !== p || c.count === 0) continue;
-    // Een schijf in de thuiszone staat vast: alleen uitspelen, niet meer lopen
-    if (inHome(p, i)) {
-      if (home) {
-        const dist = distOff(p, i);
-        if (dist === d || (d > farthest && i === farthestPt)) res.push({ from: i, to: 'off', die: d });
-      }
-      continue;
-    }
-    const to = i + dir(p) * d;
-    if (to >= 1 && to <= 24) {
-      if (canLand(s, p, to)) res.push({ from: i, to, die: d });
-    } else if (home) {
-      const dist = distOff(p, i);
-      if (dist === d || (d > farthest && i === farthestPt)) {
-        res.push({ from: i, to: 'off', die: d });
-      }
-    }
-  }
-  return res;
-}
-
-function applyRaw(s, p, m) {
-  if (m.from === 'bar') s.bar[p]--;
-  else if (m.from === 'reserve') s.reserve[p]--;
-  else {
-    const c = s.board[m.from];
-    c.count--; if (c.count === 0) c.owner = 0;
-  }
-  let hit = false;
-  if (m.to === 'off') s.off[p]++;
-  else {
-    const t = s.board[m.to];
-    if (t.owner === other(p) && t.count === 1) {
-      t.count = 0; t.owner = 0; s.bar[other(p)]++; hit = true;
-    }
-    t.owner = p; t.count++;
-  }
-  return hit;
-}
-
-// Hoeveel stenen van een gewone worp maximaal speelbaar zijn
-function maxUsable(s, p, dice) {
-  if (dice.length === 0) return 0;
-  let best = 0;
-  for (let k = 0; k < dice.length; k++) {
-    const rest = dice.filter((_, j) => j !== k);
-    for (const m of movesForDie(s, p, dice[k])) {
-      const t = clone(s); applyRaw(t, p, m);
-      best = Math.max(best, 1 + maxUsable(t, p, rest));
-      if (best === dice.length) return best;
-    }
-  }
-  return best;
-}
-
-// Zetten die nu gespeeld mogen worden
-function legalMoves(s) {
-  if (s.stage !== 'move') return [];
-  const p = s.current;
-  if (s.sequential) return movesForDie(s, p, s.queue[0]);
-  const need = maxUsable(s, p, s.queue);
-  if (need === 0) return [];
-  const out = [];
-  const seen = new Set();
-  for (let k = 0; k < s.queue.length; k++) {
-    const d = s.queue[k];
-    if (seen.has(d)) continue; seen.add(d);
-    const rest = s.queue.filter((_, j) => j !== k);
-    for (const m of movesForDie(s, p, d)) {
-      const t = clone(s); applyRaw(t, p, m);
-      if (1 + maxUsable(t, p, rest) === need) out.push(m);
-    }
-  }
-  return out;
-}
-
-function endTurnOrReroll(s, forfeit) {
-  s.queue = [];
-  if (!forfeit && s.reroll) {
-    s.stage = 'roll';
-    s.log.push(`${NAAM[s.current]} mag opnieuw gooien.`);
-  } else {
-    s.current = other(s.current);
-    s.doubleCount = 0;
-    s.stage = 'roll';
-    s.log.push(`Beurt naar ${NAAM[s.current]}.`);
-  }
-  s.reroll = false; s.sequential = false;
-}
-
-function checkStuck(s) {
-  if (s.stage !== 'move') return;
-  if (s.queue.length === 0) return endTurnOrReroll(s, false);
-  if (legalMoves(s).length === 0) {
-    if (s.sequential) {
-      s.log.push(`${NAAM[s.current]} kan ${s.queue[0]} niet zetten: rest van de beurt vervalt.`);
-      return endTurnOrReroll(s, true);
-    }
-    s.log.push(`${NAAM[s.current]} kan niet verder zetten.`);
-    endTurnOrReroll(s, false);
-  }
-}
-
-// Startworp: elke speler gooit een steen. rng() geeft 1..6.
-function rollOff(s0, v1, v2) {
-  const s = clone(s0);
-  s.rolloff = { 1: v1, 2: v2 };
-  if (v1 === v2) { s.log.push(`Startworp gelijk (${v1}): opnieuw.`); return s; }
-  s.current = v1 > v2 ? P1 : P2;
-  s.stage = 'roll';
-  s.log.push(`Startworp ${v1} tegen ${v2}: ${NAAM[s.current]} begint.`);
-  return s;
-}
-
-function roll(s0, d1, d2) {
-  const s = clone(s0);
-  if (s.stage !== 'roll') throw new Error('Nu niet gooien');
-  s.dice = [d1, d2];
-  const isDouble = d1 === d2;
-  const isTricTrac = (d1 === 1 && d2 === 2) || (d1 === 2 && d2 === 1);
-  if (isDouble || isTricTrac) {
-    s.doubleCount++;
-    if (s.doubleCount > 3) {
-      s.log.push(`${NAAM[s.current]} gooit een 4e dubbel: beurt voorbij.`);
-      s.stage = 'move';
-      endTurnOrReroll(s, true);
-      return s;
-    }
-    s.queue = isTricTrac ? [1, 1, 2, 2, 5, 5, 6, 6] : [d1, d1, 7 - d1, 7 - d1];
-    s.sequential = true; s.reroll = true;
-    s.log.push(`${NAAM[s.current]} gooit ${d1}+${d2}${isTricTrac ? ' (Tric Trac!)' : ' (dubbel)'}: ${s.queue.join(', ')}.`);
-  } else {
-    // Laagste worp eerst, daarna de hoogste
-    s.queue = [Math.min(d1, d2), Math.max(d1, d2)];
-    s.sequential = true; s.reroll = false;
-    s.log.push(`${NAAM[s.current]} gooit ${d1}+${d2}.`);
-  }
-  s.stage = 'move';
-  checkStuck(s);
-  return s;
-}
-
-const same = (a, b) => a.from === b.from && a.to === b.to && a.die === b.die;
-
-function play(s0, m) {
-  const s = clone(s0);
-  const legal = legalMoves(s);
-  if (!legal.some((x) => same(x, m))) throw new Error('Ongeldige zet');
-  const p = s.current;
-  const hit = applyRaw(s, p, m);
-  const idx = s.sequential ? 0 : s.queue.indexOf(m.die);
-  s.queue.splice(idx, 1);
-  s.log.push(`${NAAM[p]}: ${plek(m.from)} naar ${plek(m.to)}${hit ? ' (geslagen!)' : ''}`);
-  if (s.off[p] === 15) {
-    s.winner = p; s.stage = 'over'; s.queue = [];
-    s.log.push(`${NAAM[p]} wint!`);
-    return s;
-  }
-  checkStuck(s);
-  return s;
-}
-
-const rollDie = () => 1 + Math.floor(Math.random() * 6);
+// Spelregels staan in engine.js, de computertegenstander in bot.js
 
 
 const NAME = { 1: 'Lion Soldier', 2: 'Queen Mari' };
@@ -1008,7 +765,7 @@ function refresh() {
       }
     }
   }
-  renderHud();
+  renderHud(); botTick();
 }
 
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1038,9 +795,9 @@ function renderHud() {
   document.getElementById('queue').innerHTML = state.stage === 'move' ? state.queue.map((v, i) => `<span class="chip${i === 0 ? ' next' : ''}">${v}</span>`).join('') : '';
   document.getElementById('dbl').textContent = state.doubleCount ? `dubbel ${state.doubleCount}/3` : '';
   const rb = document.getElementById('rollBtn');
-  rb.disabled = !started || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff');
+  rb.disabled = !started || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
   rb.textContent = state.stage === 'rolloff' ? 'Startworp' : 'Gooien';
-  document.getElementById('undoBtn').disabled = history.length === 0;
+  document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current);
 }
 let msgT;
 function flash(text, ms = 1600) {
@@ -1077,7 +834,7 @@ function clickSource(src) {
   refresh();
 }
 function onPick(ud) {
-  if (!started || state.stage !== 'move') return;
+  if (!started || state.stage !== 'move' || isBot(state.current)) return;
   if (ud.kind === 'point') {
     if (selected !== null) { const m = legalNow().find((x) => x.from === selected && x.to === ud.pt && (selCount === 1 || canDouble(x))); if (m) return playMove(m); }
     return clickSource(ud.pt);
@@ -1087,7 +844,8 @@ function onPick(ud) {
   clickSource(ud.kind);
 }
 let busy = false;
-document.getElementById('rollBtn').addEventListener('click', () => {
+document.getElementById('rollBtn').addEventListener('click', () => { if (!isBot(state.current) || state.stage === 'rolloff') doRoll(); });
+function doRoll() {
   if (busy || !started) return;
   const n = state.log.length;
   if (state.stage === 'rolloff') {
@@ -1117,11 +875,36 @@ document.getElementById('rollBtn').addEventListener('click', () => {
       autoSelect(); afterLog(n); refresh();
     }, 1050);
   }
-});
+}
+
+// ---------- Bot: speler 2 als computertegenstander ----------
+let opp = 'human', botTimer = null, botPlan = [];
+try { const o = localStorage.getItem('tt-opp'); if (o === 'human' || LEVELS[o]) opp = o; } catch (e) {}
+function isBot(p) { return opp !== 'human' && p === 2; }
+function botTick() {
+  if (botTimer || !started || !isBot(state.current) || state.stage === 'over' || busy || !pick.hidden) return;
+  const later = (ms, fn) => { botTimer = setTimeout(() => { botTimer = null; if (started && isBot(state.current) && state.stage !== 'over' && !busy && pick.hidden) fn(); }, ms); };
+  if (choosing === 2) return later(1100, () => {
+    if (choosing !== 2) return;
+    const yes = acceptFirstRoll(state, opp, tries[2]);
+    flash(yes ? 'Bot loopt deze worp' : 'Bot gooit opnieuw', 1100);
+    document.getElementById(yes ? 'askYes' : 'askNo').click();
+  });
+  if (choosing) return;
+  if (state.stage === 'roll') return later(850, () => { if (state.stage === 'roll') doRoll(); });
+  if (state.stage === 'move') return later(650, () => {
+    if (state.stage !== 'move' || choosing) return;
+    const legal = legalMoves(state);
+    if (!botPlan.length || !legal.some((x) => same(x, botPlan[0]))) botPlan = chooseMoves(state, opp);
+    const m = botPlan.shift(); if (!m) return;
+    selCount = 1; selected = m.from; playMove(m);
+  });
+}
 document.getElementById('undoBtn').addEventListener('click', () => { if (history.length) { state = history.pop(); rebuildFromState(); autoSelect(); refresh(); } });
 const askEl = document.getElementById('ask');
 function showAsk(p) {
   document.getElementById('askText').textContent = `${NAME[p]}, eerste worp ${tries[p]} van 3 (${state.dice[0]} en ${state.dice[1]}): wil je deze lopen?`;
+  if (isBot(p)) return; // de bot beslist zelf (zie botTick)
   askEl.hidden = false; document.getElementById('askYes').focus();
 }
 document.getElementById('askYes').addEventListener('click', () => {
@@ -1141,7 +924,7 @@ document.getElementById('camBtn').addEventListener('click', () => fitCamera(true
 const resignAsk = document.getElementById('resignAsk');
 document.getElementById('resignBtn').addEventListener('click', () => {
   if (!started || state.stage === 'over') return;
-  const p = state.current || 1;
+  const p = opp !== 'human' ? 1 : (state.current || 1);
   document.getElementById('resignText').textContent = `${NAME[p]}, wil je opgeven? ${NAME[3 - p]} wint dan.`;
   resignAsk.dataset.p = p; resignAsk.hidden = false;
 });
@@ -1159,6 +942,7 @@ const pick = document.getElementById('pick'), goBtn = document.getElementById('g
 let pickerResets = true;
 const OPTS = [['lion', 'Leeuw', 'assets/lion.gif'], ['leaf', 'Blad', 'assets/leaf.gif']];
 function renderPicker() {
+  document.getElementById('oppts').innerHTML = [['human', '2 spelers', 'Samen op dit apparaat'], ...Object.entries(LEVELS).map(([k, l]) => [k, 'Bot ' + l.toLowerCase(), { easy: 'Speelt zomaar wat', normal: 'Kiest per steen de beste zet', hard: 'Denkt de hele worp vooruit en let op risico' }[k]])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
     const p = +box.dataset.p;
@@ -1166,6 +950,8 @@ function renderPicker() {
   }
 }
 pick.addEventListener('click', (e) => {
+  const oo = e.target.closest('.oopt');
+  if (oo) { opp = oo.dataset.o; pickerResets = true; goBtn.textContent = 'Start spel'; for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
   const bb = e.target.closest('.bopt');
   if (bb) { applyBoardStyle(bb.dataset.b); for (const x of bb.parentElement.children) x.setAttribute('aria-pressed', String(x === bb)); return; }
   const b = e.target.closest('.opt'); if (!b) return;
@@ -1183,6 +969,9 @@ function updateAvatars() {
 function startGame() {
   pendingStart = false;
   try { localStorage.setItem('tt-emblem', JSON.stringify(choice)); } catch (e) {}
+  try { localStorage.setItem('tt-opp', opp); } catch (e) {}
+  NAME[2] = opp === 'human' ? 'Queen Mari' : `Bot · ${LEVELS[opp]}`; document.querySelector('#card2 .name').textContent = NAME[2];
+  botPlan = []; clearTimeout(botTimer); botTimer = null;
   updateAvatars(); buildPieces();
   if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
   started = true; pick.hidden = true; refresh();
