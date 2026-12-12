@@ -397,8 +397,8 @@ const cleanName = (s, d) => (String(s || '').replace(/[\u0000-\u001f<>]/g, '').t
 const NAME = { 1: PROFILE.names[1], 2: PROFILE.names[2] };
 // ---------- Taal: eigen vertalingen (nl, de, en, tr), automatisch van het toestel of zelf gekozen ----------
 let LANG = 'en';
-// iedereen begint in het Engels; andere talen kies je zelf in het startscherm (en die keuze wordt onthouden)
-try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : 'en'; } catch (e) { LANG = 'en'; }
+// eerste start: de taal van het toestel (nl, de, en, tr), anders Engels. Zelf gekozen in het startscherm gaat altijd voor.
+try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : detectLang(); } catch (e) { LANG = detectLang(); }
 const _t = (k, v) => T(LANG, k, v);
 function applyStatic() {
   document.documentElement.lang = LANG;
