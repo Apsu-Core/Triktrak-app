@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="nl" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#050806">
@@ -216,6 +217,11 @@ button[hidden]{display:none!important}
 .hint{border-color:rgba(120,220,255,.6);color:#bfefff}
 .lesson .task{font-size:13px;font-weight:700}.lesson.small p{display:none}.lesson .yes{border-color:var(--y)}.lesson.done{border-color:var(--g);box-shadow:0 0 18px rgba(61,255,143,.35)}
 .rules .row2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.fig{display:block;width:100%;max-width:440px;margin:8px auto 4px;border-radius:10px;background:rgba(0,0,0,.25)}
+.lanrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.lang{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
+.lang select{font:inherit;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:9px;padding:6px 8px}
+#rulesPlaces{align-self:flex-start}
 @media (min-width:901px) and (max-width:1150px){.menu button span{display:none}.menu button{padding:0 9px}}
 /* Computer en tablet liggend: spelers en doel boven, bord, één rij onder */
 .app{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"top top top" "mid mid mid" "acts center menu";grid-template-rows:auto minmax(0,1fr) auto}
@@ -259,99 +265,90 @@ button[hidden]{display:none!important}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="stage"><div class="load" id="load">Bord wordt geladen...</div></div>
+<div id="stage"><div class="load" id="load" data-i18n="loading">Bord wordt geladen...</div></div>
 <div class="app">
   <div class="top">
     <div class="glass player p1" id="card1">
       <div class="ava"><img id="ava1" src="assets/emblem_lion_black.png" alt=""><span class="n" id="off1">0</span></div>
-      <div class="who"><div class="tag">Speler 1 · wit</div><div class="name">Lion Soldier</div><div class="st" id="st1">Wacht</div><div class="meter" id="m1"></div></div>
+      <div class="who"><div class="tag" data-i18n="p1tag">Speler 1 · wit</div><div class="name">Lion Soldier</div><div class="st" id="st1">Wacht</div><div class="meter" id="m1"></div></div>
       <div class="ro" id="ro1"></div>
     </div>
     <div class="glass goal">
-      <b>Wie als eerste alles uitspeelt, wint</b>
+      <b data-i18n="goal">Wie als eerste alles uitspeelt, wint</b>
       <div class="race"><div class="a" id="raceA"></div><div class="b" id="raceB"></div></div>
       <small id="phase">Startworp</small>
     </div>
     <div class="glass player p2" id="card2">
       <div class="ava"><img id="ava2" src="assets/emblem_leaf_white.png" alt=""><span class="n" id="off2">0</span></div>
-      <div class="who"><div class="tag">Speler 2 · zwart</div><div class="name">Queen Mari</div><div class="st" id="st2">Wacht</div><div class="meter" id="m2"></div></div>
+      <div class="who"><div class="tag" data-i18n="p2tag">Speler 2 · zwart</div><div class="name">Queen Mari</div><div class="st" id="st2">Wacht</div><div class="meter" id="m2"></div></div>
       <div class="ro" id="ro2"></div>
     </div>
   </div>
 
   <div class="mid">
     <div class="glass msg" id="msg"></div>
-    <div class="glass tipcard lesson" id="lessonCard" hidden><b id="lesTitle"></b><span class="task" id="lesTask"></span><p id="lesText"></p><div class="row"><button id="lesInfo">Uitleg</button><button id="lesRetry">Opnieuw</button><button class="yes" id="lesNext">Volgende les</button><button id="lesStop">Stoppen</button></div></div>
-    <div class="glass tipcard" id="tipCard" hidden role="status"><b id="tipTitle"></b><p id="tipText"></p><div class="row"><button id="tipOk">Begrepen</button><button id="tipOff">Tips uitzetten</button><button id="tipRules">Alle regels</button></div></div>
-    <div class="glass ask" id="ask" hidden><b id="askText"></b><button class="yes" id="askYes">Ja, deze worp lopen</button><button id="askNo">Nee, opnieuw gooien</button></div>
+    <div class="glass tipcard lesson" id="lessonCard" hidden><b id="lesTitle"></b><span class="task" id="lesTask"></span><p id="lesText"></p><div class="row"><button id="lesInfo">Uitleg</button><button id="lesPlaces" data-i18n="showPlaces">Toon plekken</button><button id="lesRetry" data-i18n="retry">Opnieuw</button><button class="yes" id="lesNext">Volgende les</button><button id="lesStop" data-i18n="stop">Stoppen</button></div></div>
+    <div class="glass tipcard" id="tipCard" hidden role="status"><b id="tipTitle"></b><p id="tipText"></p><div class="row"><button id="tipOk" data-i18n="ok">Begrepen</button><button id="tipPlaces" data-i18n="showPlaces">Toon plekken</button><button id="tipOff" data-i18n="tipsOff">Tips uitzetten</button><button id="tipRules" data-i18n="allRules">Alle regels</button></div></div>
+    <div class="glass ask" id="ask" hidden><b id="askText"></b><button class="yes" id="askYes" data-i18n="askYes">Ja, deze worp lopen</button><button id="askNo" data-i18n="askNo">Nee, opnieuw gooien</button></div>
   </div>
 
   <div class="acts">
-    <button id="undoBtn" title="Zet terug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Zet terug</span></button>
-    <button id="resignBtn" title="Opgeven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Opgeven</span></button>
+    <button id="undoBtn" title="Zet terug" data-i18n-title="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span data-i18n="undo">Zet terug</span></button>
+    <button id="resignBtn" title="Opgeven" data-i18n-title="resign"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span data-i18n="resign">Opgeven</span></button>
   </div>
   <div class="glass center">
     <div class="queue" id="queue"></div>
     <div class="dice" id="dice"></div>
     <button class="roll" id="rollBtn">Gooien</button>
-    <button class="hint" id="hintBtn" hidden title="Laat de beste zet zien">Tip</button>
+    <button class="hint" id="hintBtn" hidden title="Laat de beste zet zien" data-i18n="hint" data-i18n-title="hintT">Tip</button>
     <span class="dbl" id="dbl"></span>
   </div>
   <div class="menu">
-    <button id="rulesBtn" title="Spelregels" aria-label="Spelregels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h5"/></svg><span>Regels</span></button>
-    <button id="chatBtn" title="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span><b class="badge" id="badge"></b></button>
-    <button id="embBtn" title="Stijl" aria-label="Stijl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Stijl</span></button>
-    <button id="camBtn" title="Camera" aria-label="Camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
-    <button id="installBtn" title="Installeren" aria-label="Installeren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span>Installeren</span></button>
-    <button id="newBtn" title="Nieuw spel" aria-label="Nieuw spel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Nieuw spel</span></button>
+    <button id="rulesBtn" title="Spelregels" aria-label="Spelregels" data-i18n-title="rulesT"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 8h6M9 12h5"/></svg><span data-i18n="rules">Regels</span></button>
+    <button id="chatBtn" title="Chat" aria-label="Chat" data-i18n-title="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span data-i18n="chat">Chat</span><b class="badge" id="badge"></b></button>
+    <button id="embBtn" title="Stijl" aria-label="Stijl" data-i18n-title="style"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span data-i18n="style">Stijl</span></button>
+    <button id="camBtn" title="Camera" aria-label="Camera" data-i18n-title="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="camera">Camera</span></button>
+    <button id="installBtn" title="Installeren" aria-label="Installeren" hidden data-i18n-title="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span data-i18n="install">Installeren</span></button>
+    <button id="newBtn" title="Nieuw spel" aria-label="Nieuw spel" data-i18n-title="newGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span data-i18n="newGame">Nieuw spel</span></button>
   </div>
 </div>
 <div class="pick rules" id="rules" hidden role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
   <div class="glass box">
-    <h1 id="rulesTitle">Spelregels Tric Trac</h1>
-    <p>Tric Trac lijkt op backgammon, maar een paar regels zijn anders. Die staan hieronder met <span class="new">nieuw</span> gemarkeerd.</p>
-    <section><h2>Doel</h2><p>Breng al je 15 schijven rond het bord naar je thuisvak en speel ze daar van het bord af. Wie als eerste alle 15 schijven uitgespeeld heeft, wint.</p></section>
-    <section><h2>Het bord</h2><p>Wit loopt van punt 1 naar punt 24, zwart loopt de andere kant op, van 24 naar 1. Het thuisvak van wit is punt 19 tot 24, dat van zwart is punt 1 tot 6. Naast het bord staan de bakjes (op een staande telefoon onderaan): voor elke speler één voor de schijven die nog moeten beginnen en één voor de uitgespeelde schijven.</p></section>
-    <section><h2>Starten</h2><p>Beide spelers gooien één steen. Wie het hoogst gooit, begint. <span class="new">nieuw</span> Alle 15 schijven beginnen náást het bord en moeten eerst worden ingebracht: met een 3 zet wit een schijf op punt 3, zwart op punt 22.</p>
-      <p><span class="new">nieuw</span> Je allereerste worp mag je tot 3 keer gooien als je niet tevreden bent. Na de 1e en 2e worp kies je Ja of Nee. De 3e worp moet je lopen.</p></section>
-    <section><h2>Een gewone worp</h2><p><span class="new">nieuw</span> Je speelt altijd eerst de lage steen en daarna de hoge. Gooi je 2 en 5, dan zet je eerst 2 en dan 5. Het gele cijfertje onderaan laat zien welke steen nu aan de beurt is.</p></section>
-    <section><h2>Dubbel</h2><p><span class="new">nieuw</span> Bij een dubbel speel je de steen twee keer en daarna twee keer de onderkant van de steen. De onderkant is 7 min het aantal ogen: 4-4 wordt dus 4, 4, 3, 3. Daarna mag je opnieuw gooien. Bij de 4e dubbel achter elkaar is je beurt meteen voorbij.</p></section>
-    <section><h2>Tric Trac</h2><p><span class="new">nieuw</span> Gooi je 1 en 2, dan is dat Tric Trac: je speelt 1, 1, 2, 2, 5, 5, 6, 6, in die volgorde, en daarna gooi je opnieuw. Ook dit telt als dubbel.</p></section>
-    <section><h2>Landen en slaan</h2><p>Op een punt met 2 of meer schijven van de tegenstander mag je niet landen. Staat er precies 1 schijf van de tegenstander, dan sla je die: hij gaat naar de bar in het midden. Een geslagen schijf moet eerst weer worden ingebracht voordat die speler iets anders mag zetten.</p></section>
-    <section><h2>Thuisvak en uitspelen</h2><p><span class="new">nieuw</span> Een schijf die in je thuisvak staat, staat vast: hij mag daar niet meer lopen, alleen nog uitgespeeld worden.</p>
-      <p>Pas als al je schijven in je thuisvak staan, mag je uitspelen. Je speelt een schijf uit met precies het aantal ogen dat nodig is. Is de steen hoger dan je verste schijf nodig heeft, dan mag je die verste schijf uitspelen.</p></section>
-    <section><h2>Kun je niet zetten?</h2><p>Kun je een steen niet spelen, dan vervalt de rest van je beurt.</p></section>
-    <div class="row2"><button class="go" id="rulesLessons">Oefen met 6 korte lessen</button><button class="go" id="rulesClose">Sluiten</button></div>
+    <h1 id="rulesTitle" data-i18n="rulesTitle">Spelregels Tric Trac</h1>
+    <p><span data-i18n="rulesIntro"></span> <span class="new" data-i18n="newTag">nieuw</span></p>
+    <button type="button" class="rulesLink" id="rulesPlaces" data-i18n="rulesShow">Toon de plekken op het bord</button>
+    <div id="rulesBody"></div>
+    <div class="row2"><button class="go" id="rulesLessons" data-i18n="rulesLessons">Oefen met 6 korte lessen</button><button class="go" id="rulesClose" data-i18n="close">Sluiten</button></div>
   </div>
 </div>
-<div class="glass ask confirm" id="iosHelp" hidden><b>Installeren op iPhone of iPad: tik onderaan in Safari op Delen (het vierkantje met de pijl) en kies "Zet op beginscherm".</b><button id="iosOk">Begrepen</button></div>
-<div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes">Ja, opgeven</button><button id="resignNo">Nee, verder spelen</button></div>
+<div class="glass ask confirm" id="iosHelp" hidden><b data-i18n="iosHelp">Installeren op iPhone of iPad</b><button id="iosOk" data-i18n="ok">Begrepen</button></div>
+<div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes" data-i18n="resignYes">Ja, opgeven</button><button id="resignNo" data-i18n="resignNo">Nee, verder spelen</button></div>
 
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="glass box">
-    <h1 id="pickTitle">Kies je bord en embleem</h1>
-    <div class="col"><h2>Hulp</h2><div class="helps">
-      <label class="tog"><input type="checkbox" id="optTips"> <span><b>Tips tijdens het spel</b><small>Korte uitleg de eerste keer dat iets gebeurt</small></span></label>
-      <label class="tog"><input type="checkbox" id="optGuide"> <span><b>Begeleider (oefenen)</b><small>Knop Tip laat de beste zet zien, met een reden</small></span></label>
-      <button type="button" class="rulesLink" id="pickRules">Spelregels lezen</button>
-      <button type="button" class="rulesLink" id="pickLessons">Oefenlessen (6)</button>
+    <div class="lanrow"><h1 id="pickTitle" data-i18n="pickTitle">Kies je bord en embleem</h1><label class="lang"><span data-i18n="langLabel">Taal</span> <select id="langSel"></select></label></div>
+    <div class="col"><h2 data-i18n="help">Hulp</h2><div class="helps">
+      <label class="tog"><input type="checkbox" id="optTips"> <span><b data-i18n="optTips">Tips tijdens het spel</b><small data-i18n="optTipsSub">Korte uitleg de eerste keer dat iets gebeurt</small></span></label>
+      <label class="tog"><input type="checkbox" id="optGuide"> <span><b data-i18n="optGuide">Begeleider (oefenen)</b><small data-i18n="optGuideSub">Knop Tip laat de beste zet zien, met een reden</small></span></label>
+      <button type="button" class="rulesLink" id="pickRules" data-i18n="readRules">Spelregels lezen</button>
+      <button type="button" class="rulesLink" id="pickLessons" data-i18n="lessonsBtn">Oefenlessen (6)</button>
     </div></div>
-    <div class="col"><h2>Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
-    <div class="col"><h2>Bord</h2><div class="bopts" id="bopts"></div></div>
-    <p>Het embleem staat op al je schijven. Je kunt hetzelfde kiezen als je tegenstander, de kleur van de schijven is anders.</p>
+    <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
+    <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
+    <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
     <div class="cols">
-      <div class="col"><h2>Speler 1 · witte schijven</h2><div class="opts" data-p="1"></div></div>
-      <div class="col"><h2>Speler 2 · zwarte schijven</h2><div class="opts" data-p="2"></div></div>
+      <div class="col"><h2 data-i18n="p1col">Speler 1 · witte schijven</h2><div class="opts" data-p="1"></div></div>
+      <div class="col"><h2 data-i18n="p2col">Speler 2 · zwarte schijven</h2><div class="opts" data-p="2"></div></div>
     </div>
     <button class="go" id="goBtn" disabled>Bord laden...</button>
   </div>
 </div>
 
 <div class="glass chat" id="chat" role="dialog" aria-label="Chat">
-  <header>Chat <small style="color:var(--soft);font-weight:400">lokaal, online volgt</small><button id="chatClose" aria-label="Sluiten">Sluit</button></header>
-  <ul id="chatList"><li class="sys">Berichten blijven op dit apparaat zolang online spelen nog niet gebouwd is.</li></ul>
+  <header><span data-i18n="chat">Chat</span> <small style="color:var(--soft);font-weight:400" data-i18n="chatSub">lokaal, online volgt</small><button id="chatClose" aria-label="Sluiten" data-i18n="close" data-i18n-title="close">Sluit</button></header>
+  <ul id="chatList"><li class="sys" data-i18n="chatSys">Berichten blijven op dit apparaat zolang online spelen nog niet gebouwd is.</li></ul>
   <div class="quick" id="quick"></div>
-  <form id="chatForm"><input id="chatIn" maxlength="200" placeholder="Typ een bericht" autocomplete="off"><button>Stuur</button></form>
+  <form id="chatForm"><input id="chatIn" maxlength="200" placeholder="Typ een bericht" data-i18n-ph="chatPh" autocomplete="off"><button data-i18n="send">Stuur</button></form>
 </div>
 
 <script type="module">
@@ -363,6 +360,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { P1, P2, NAAM, plek, other, newGame, clone, dir, entryPoint, distOff, inHome, allHome, playerPhase, canLand, movesForDie, applyRaw, maxUsable, legalMoves, endTurnOrReroll, checkStuck, rollOff, roll, same, play, rollDie } from './engine.js';
 import { chooseMoves, acceptFirstRoll, LEVELS } from './bot.js';
 import { LESSONS, lessonState } from './lessons.js';
+import { STR, LANGS, T, detectLang } from './i18n.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -372,6 +370,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 
 const NAME = { 1: 'Lion Soldier', 2: 'Queen Mari' };
+// ---------- Taal: eigen vertalingen (nl, de, en, tr), automatisch van het toestel of zelf gekozen ----------
+let LANG = 'nl';
+try { const l = localStorage.getItem('tt-lang'); LANG = STR[l] ? l : detectLang(); } catch (e) { LANG = detectLang(); }
+const _t = (k, v) => T(LANG, k, v);
+function applyStatic() {
+  document.documentElement.lang = LANG;
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = _t(el.dataset.i18n);
+  for (const el of document.querySelectorAll('[data-i18n-title]')) { el.title = _t(el.dataset.i18nTitle); if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', el.title); }
+  for (const el of document.querySelectorAll('[data-i18n-ph]')) el.placeholder = _t(el.dataset.i18nPh);
+}
 const C = { g: new THREE.Color('#2bff88'), r: new THREE.Color('#ff2a48'), y: new THREE.Color('#ffc93a') };
 let state = newGame(), history = [], selected = null, selCount = 1;
 
@@ -460,7 +468,7 @@ function drawField() {
 }
 // ---------- Bordstijlen ----------
 // neon: de Blender-render met heldere glazen bodem; marmer: lichte marmerbodem met gouden bar; hout: het eerste klassieke bord
-const BOARD_STYLES = [['neon', 'Neon glas', 'Zoals de Blender-render, met een glazen bodem'], ['marmer', 'Marmer goud', 'Lichte marmerbodem, gouden bar'], ['hout', 'Klassiek hout', 'Het eerste bord: notenhout met rode en zwarte punten']];
+const BOARD_STYLES = [['neon'], ['marmer'], ['hout']]; // namen staan in i18n.js
 let boardStyle = 'neon';
 try { const b = localStorage.getItem('tt-board'); if (BOARD_STYLES.some(([k]) => k === b)) boardStyle = b; } catch (e) {}
 const fieldGroup = new THREE.Group(), rimNumGroup = new THREE.Group();
@@ -491,15 +499,15 @@ const loadEl = document.getElementById('load');
 // dus de data wordt hier zelf uitgepakt en als GLB in het geheugen aan de loader gegeven.
 function loadFail(err) {
   console.error(err);
-  if (loadEl) loadEl.textContent = 'Het bord kon niet laden. Ververs de pagina.';
-  const go = document.getElementById('goBtn'); go.disabled = true; go.textContent = 'Bord kon niet laden, ververs de pagina';
+  if (loadEl) loadEl.textContent = _t('loadFail');
+  const go = document.getElementById('goBtn'); go.disabled = true; go.textContent = _t('loadFailBtn');
 }
 async function loadModel() {
   const res = await fetch('assets/trictrac_set.gltf.json');
   if (!res.ok) throw new Error('model ' + res.status);
   const total = 2214845, reader = res.body.getReader(), parts = []; let got = 0;
   for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
-    if (loadEl) loadEl.textContent = `Bord wordt geladen... ${Math.min(99, Math.round(got / total * 100))}%`; }
+    if (loadEl) loadEl.textContent = _t('loadingPct', { p: Math.min(99, Math.round(got / total * 100)) }); }
   const json = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
   const uri = json.buffers[0].uri; delete json.buffers[0].uri;
   const b64 = atob(uri.slice(uri.indexOf(',') + 1)), bin = new Uint8Array(b64.length);
@@ -546,7 +554,7 @@ function onModel(g) {
   buildDice();
   applyBoardStyle(boardStyle);
   loadEl?.remove();
-  const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = 'Start spel';
+  const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = _t('start');
   if (pendingStart) startGame();
 }
 
@@ -860,24 +868,24 @@ function renderHud() {
   for (const p of [1, 2]) {
     document.getElementById('card' + p).classList.toggle('active', state.current === p && state.stage !== 'over');
     document.getElementById('off' + p).textContent = state.off[p];
-    let st = state.current === p ? 'Aan de beurt' : 'Wacht';
-    if (state.stage === 'rolloff') st = state.rolloff[p] ? `Startworp: ${state.rolloff[p]}` : 'Startworp';
-    if (state.stage === 'over') st = state.winner === p ? 'Winnaar!' : 'Verloren';
-    document.getElementById('st' + p).textContent = `${st} · ${['', 'inbrengen', 'lopen', 'uitspelen'][playerPhase(state, p)]}`;
+    let st = state.current === p ? _t('yourTurn') : _t('wait');
+    if (state.stage === 'rolloff') st = state.rolloff[p] ? _t('rolloffSt', { v: state.rolloff[p] }) : _t('rolloff');
+    if (state.stage === 'over') st = state.winner === p ? _t('winner') : _t('loser');
+    document.getElementById('st' + p).textContent = `${st} · ${_t('stage' + playerPhase(state, p))}`;
     document.getElementById('m' + p).innerHTML = Array.from({ length: 15 }, (_, i) => `<i class="${i < state.off[p] ? 'on' : ''}"></i>`).join('');
     document.getElementById('ro' + p).innerHTML = state.rolloff[p] && (state.stage === 'rolloff' || lastWasRollOff) ? dieHtml(state.rolloff[p], 'p' + p) : '';
   }
   document.getElementById('raceA').style.width = (state.off[1] / 15) * 50 + '%';
   document.getElementById('raceB').style.width = (state.off[2] / 15) * 50 + '%';
-  document.getElementById('phase').textContent = state.stage === 'rolloff' ? 'Startworp: elke speler gooit een steen, hoogste begint' : state.stage === 'over' ? `${NAME[state.winner]} wint!` : `Uitgespeeld: ${state.off[1]} tegen ${state.off[2]}`;
+  document.getElementById('phase').textContent = state.stage === 'rolloff' ? _t('phaseRolloff') : state.stage === 'over' ? _t('phaseOver', { n: NAME[state.winner] }) : _t('phaseOff', { a: state.off[1], b: state.off[2] });
   const show = state.stage !== 'rolloff' && !lastWasRollOff && state.dice[0];
   const dc = lastThrower ? 'p' + lastThrower : '';
   document.getElementById('dice').innerHTML = show ? dieHtml(state.dice[0], dc) + dieHtml(state.dice[1], dc) : dieHtml(0) + dieHtml(0);
   document.getElementById('queue').innerHTML = state.stage === 'move' ? state.queue.map((v, i) => `<span class="chip${i === 0 ? ' next' : ''}">${v}</span>`).join('') : '';
-  document.getElementById('dbl').textContent = state.doubleCount ? `dubbel ${state.doubleCount}/3` : '';
+  document.getElementById('dbl').textContent = state.doubleCount ? _t('dbl', { n: state.doubleCount }) : '';
   const rb = document.getElementById('rollBtn');
   rb.disabled = !started || lesson >= 0 || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
-  rb.textContent = state.stage === 'rolloff' ? 'Startworp' : 'Gooien';
+  rb.textContent = state.stage === 'rolloff' ? _t('rolloff') : _t('roll');
   document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current);
   updateHint();
 }
@@ -890,10 +898,10 @@ let lastWasRollOff = false;
 function autoSelect() { selected = null; selCount = 1; const s = [...new Set(legalNow().map((x) => x.from))]; if (s.length === 1) selected = s[0]; }
 function afterLog(n) {
   const f = state.log.slice(n); tipsFor(f);
-  if (state.stage === 'over') flash(`${NAME[state.winner]} wint!`, 4000);
-  else if (f.some((l) => l.includes('geslagen'))) flash('Geslagen!');
-  else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash('Beurt voorbij');
-  else if (f.some((l) => l.includes('Tric Trac'))) flash('Tric Trac!');
+  if (state.stage === 'over') flash(_t('phaseOver', { n: NAME[state.winner] }), 4000);
+  else if (f.some((l) => l.includes('geslagen'))) flash(_t('fHit'));
+  else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash(_t('fTurnOver'));
+  else if (f.some((l) => l.includes('Tric Trac'))) flash(_t('fTricTrac'));
 }
 function doMove(m) {
   const before = state, p = before.current;
@@ -938,8 +946,8 @@ function doRoll() {
     busy = true; renderHud();
     setTimeout(() => {
       busy = false;
-      if (a === b) flash(`Allebei ${a}: nog een keer`, 2000);
-      else flash(`${NAME[state.current]} gooit ${Math.max(a, b)} en begint!`, 2400);
+      if (a === b) flash(_t('fSame', { a }), 2000);
+      else flash(_t('fStarts', { n: NAME[state.current], v: Math.max(a, b) }), 2400);
       refresh();
     }, 1100);
     return;
@@ -954,7 +962,7 @@ function doRoll() {
       if (!firstDone[p]) {
         tries[p]++;
         if (tries[p] < 3) { choosing = p; showAsk(p); refresh(); return; }
-        firstDone[p] = true; flash('3e worp: deze moet je lopen', 2000);
+        firstDone[p] = true; flash(_t('fThird'), 2000);
       }
       autoSelect(); afterLog(n); refresh();
     }, 1050);
@@ -962,18 +970,7 @@ function doRoll() {
 }
 
 // ---------- Tips op het moment zelf ----------
-const TIPS = {
-  start: ['Startworp', 'Beide spelers gooien één steen. Wie het hoogst gooit, begint. Druk op Startworp.'],
-  firstRoll: ['Eerste worp: 3 kansen', 'Niet tevreden met je allereerste worp? Kies Nee en gooi opnieuw. Dat mag tot 3 keer, de 3e worp moet je lopen.'],
-  enter: ['Inbrengen', 'Al je 15 schijven beginnen naast het bord. Met elke steen zet je er een op het punt met dat nummer in je beginvak. Tik op een oplichtend punt.'],
-  order: ['Eerst laag, dan hoog', 'Je speelt altijd eerst de lage steen en daarna de hoge. Het gele cijfertje onderaan laat zien welke steen nu aan de beurt is.'],
-  double: ['Dubbel!', 'Je speelt de steen twee keer en daarna twee keer de onderkant (7 min de ogen): 4-4 wordt 4, 4, 3, 3. Daarna gooi je opnieuw. Bij de 4e dubbel op rij is je beurt voorbij.'],
-  trictrac: ['Tric Trac!', '1 en 2 is Tric Trac: je speelt 1, 1, 2, 2, 5, 5, 6, 6 in die volgorde en gooit daarna opnieuw.'],
-  hit: ['Geslagen!', 'Een losse schijf die geraakt wordt, gaat naar de bar in het midden. Die moet eerst weer ingebracht worden voordat die speler iets anders mag zetten. Zet je schijven liever met 2 tegelijk, dan zijn ze veilig.'],
-  home: ['Thuisvak', 'Een schijf in je thuisvak (wit: punt 19 tot 24, zwart: punt 1 tot 6) staat vast. Hij mag daar niet meer lopen, alleen nog uitgespeeld worden.'],
-  bearoff: ['Uitspelen', 'Al je schijven staan thuis. Speel ze nu van het bord af naar je bakje. Wie als eerste alle 15 schijven uit heeft, wint.'],
-  stuck: ['Geen zet mogelijk', 'Kun je een steen niet spelen, dan vervalt de rest van je beurt. Dat is niet erg, het hoort bij het spel.'],
-};
+const TIPS = new Proxy({}, { get: (_, id) => STR[LANG].tips[id] || STR.nl.tips[id] }); // teksten in i18n.js
 let tipsOn = true, guideOn = false, tipSeen = {}, tipQueue = [];
 try { tipsOn = localStorage.getItem('tt-tips') !== 'off'; guideOn = localStorage.getItem('tt-guide') === 'on'; tipSeen = JSON.parse(localStorage.getItem('tt-tips-seen') || '{}'); } catch (e) {}
 const tipCard = document.getElementById('tipCard');
@@ -1008,21 +1005,21 @@ function tipsFor(newLines) {
 const hintBtn = document.getElementById('hintBtn');
 function hintReason(s, m) {
   const p = s.current, t = typeof m.to === 'number' ? s.board[m.to] : null;
-  if (m.to === 'off') return 'Speel een schijf uit: elke uitgespeelde schijf brengt je dichter bij de winst.';
-  if (t && t.owner === 3 - p && t.count === 1) return 'Sla de losse schijf van je tegenstander: die moet dan helemaal opnieuw beginnen.';
-  if (m.from === 'bar') return 'Je geslagen schijf moet eerst weer ingebracht worden.';
-  if (t && t.owner === p && t.count === 1) return 'Zet hem bij je andere schijf: met 2 schijven op een punt ben je veilig en blokkeer je de tegenstander.';
-  if (typeof m.from === 'number' && s.board[m.from].count === 2) return 'Let op: hierna staat er een schijf alleen. Toch is dit volgens de bot de beste zet.';
-  if (m.from === 'reserve') return 'Breng een schijf in. Een plek waar al een eigen schijf staat of waar niemand staat, is het veiligst.';
-  return 'Deze zet brengt een schijf verder richting je thuisvak, met zo weinig mogelijk risico.';
+  if (m.to === 'off') return _t('hOff');
+  if (t && t.owner === 3 - p && t.count === 1) return _t('hHit');
+  if (m.from === 'bar') return _t('hBar');
+  if (t && t.owner === p && t.count === 1) return _t('hJoin');
+  if (typeof m.from === 'number' && s.board[m.from].count === 2) return _t('hLeave');
+  if (m.from === 'reserve') return _t('hEnter');
+  return _t('hDefault');
 }
 hintBtn.addEventListener('click', () => {
   if (state.stage !== 'move' || isBot(state.current) || choosing) return;
   const m = chooseMoves(state, 'hard')[0]; if (!m) return;
   selected = m.from; selCount = 1; refresh();
-  const where = (x) => x === 'reserve' ? 'naast het bord' : x === 'bar' ? 'de bar' : x === 'off' ? 'het bakje (uit)' : 'punt ' + x;
-  document.getElementById('tipTitle').textContent = `Tip: van ${where(m.from)} naar ${where(m.to)}`;
-  document.getElementById('tipText').textContent = hintReason(state, m) + ' Tik op het oplichtende punt om de zet te doen.';
+  const where = (x) => x === 'reserve' ? _t('whereReserve') : x === 'bar' ? _t('whereBar') : x === 'off' ? _t('whereOff') : _t('wherePoint', { n: x });
+  document.getElementById('tipTitle').textContent = _t('hintTitle', { a: where(m.from), b: where(m.to) });
+  document.getElementById('tipText').textContent = hintReason(state, m) + ' ' + _t('hintTap');
   tipQueue = []; tipCard.hidden = false;
 });
 function updateHint() { hintBtn.hidden = !(guideOn && started && state.stage === 'move' && !isBot(state.current) && !choosing); }
@@ -1036,16 +1033,102 @@ document.getElementById('tipRules').addEventListener('click', () => { tipCard.hi
 document.getElementById('rulesClose').addEventListener('click', () => { rulesEl.hidden = true; });
 rulesEl.addEventListener('click', (e) => { if (e.target === rulesEl) rulesEl.hidden = true; });
 
+// Tekening van het bord van bovenaf: vakken, bakjes en looprichting (wit). kind: overview | enter | home | bearoff
+function boardFig(kind) {
+  const X = (i) => (i < 6 ? 28 + i * 21 : 166 + (i - 6) * 21), col = (pt) => 11 - (pt <= 12 ? pt - 1 : 24 - pt);
+  const begin = kind === 'overview' || kind === 'enter', home = kind !== 'enter';
+  let s = `<svg viewBox="0 0 392 236" class="fig" role="img" aria-label="${_t('svgBegin')}, ${_t('svgHome')}">`;
+  s += `<defs><marker id="ah-${kind}" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>`;
+  s += `<rect x="22" y="8" width="276" height="214" rx="6" fill="#151816" stroke="#c9a24a" stroke-width="4"/><rect x="154" y="8" width="12" height="214" fill="#c9a24a" opacity=".55"/>`;
+  s += `<rect x="304" y="8" width="80" height="214" rx="6" fill="#151816" stroke="#c9a24a" stroke-width="4"/><line x1="304" y1="115" x2="384" y2="115" stroke="#c9a24a" stroke-width="3"/><line x1="341" y1="8" x2="341" y2="222" stroke="#c9a24a" stroke-width="2"/>`;
+  for (let pt = 1; pt <= 24; pt++) {
+    const i = col(pt), x = X(i), top = pt > 12, base = top ? 14 : 216, tip = top ? 98 : 132;
+    let fill = (pt % 2) ? '#e6e6e2' : '#3b3f3c';
+    if (begin && pt <= 6) fill = pt % 2 ? '#7dffb4' : '#22a95e';
+    if (home && pt >= 19) fill = pt % 2 ? '#ffe27a' : '#c99a12';
+    s += `<path d="M${x + 1} ${base}L${x + 20} ${base}L${x + 10.5} ${tip}z" fill="${fill}"/>`;
+    s += `<text x="${x + 10.5}" y="${top ? base + 9 : base - 3}" font-size="8" text-anchor="middle" fill="${(pt % 2) ? '#111' : '#fff'}" font-family="Rubik,sans-serif" font-weight="700">${pt}</text>`;
+  }
+  // bakjes: boven zwart, onder wit; binnen = startbakje, buiten = uitbakje
+  const trayLbl = (x, y, txt, c) => `<text x="${x}" y="${y}" font-size="8.5" text-anchor="middle" fill="${c}" font-family="Rubik,sans-serif" font-weight="700">${txt}</text>`;
+  if (kind === 'overview' || kind === 'enter') s += `<rect x="307" y="118" width="31" height="101" rx="3" fill="rgba(108,200,255,.35)" stroke="#6cc8ff" stroke-width="2"/>`;
+  if (kind === 'overview' || kind === 'bearoff') s += `<rect x="344" y="118" width="37" height="101" rx="3" fill="rgba(197,140,255,.35)" stroke="#c58cff" stroke-width="2"/>`;
+  for (let k = 0; k < 6; k++) s += `<rect x="${311 + (k % 2) * 0}" y="${126 + k * 14}" width="23" height="9" rx="4" fill="#f2f2ee" opacity="${kind === 'overview' || kind === 'enter' ? .9 : 0}"/>`;
+  if (kind === 'bearoff') for (let k = 0; k < 3; k++) s += `<rect x="351" y="${126 + k * 14}" width="23" height="9" rx="4" fill="#f2f2ee"/>`;
+  const W = '#ffffff', Y = '#ff8a3d'; // zwart: oranje, zodat het niet wegvalt tegen het gele thuisvak
+  const arrow = (d, c, dash) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="5" stroke-linecap="round" ${dash ? 'stroke-dasharray="9 7"' : ''} marker-end="url(#ah-${kind})" opacity=".95"/>`;
+  const label = (x, y, txt, c, anchor = 'middle') => `<text x="${x}" y="${y}" font-size="11" text-anchor="${anchor}" fill="${c}" stroke="#000" stroke-width="3" paint-order="stroke" font-family="Rubik,sans-serif" font-weight="800">${txt}</text>`;
+  if (kind === 'overview') {
+    s += arrow('M286 176H34Q12 176 12 116Q12 56 34 56H280', W);
+    s += arrow('M286 36H34Q5 36 5 116Q5 196 34 196H280', Y, true);
+    s += label(210, 168, `${_t('svgWhite')} 1 → 24`, W) + label(210, 210, `${_t('svgBlack')} 24 → 1`, Y);
+    s += label(229, 120, `${_t('svgBegin')} (${_t('svgWhite')})`, '#7dffb4');
+    s += label(229, 82, `${_t('svgHome')} (${_t('svgWhite')})`, '#ffe27a');
+    s += trayLbl(322, 232, _t('svgStart'), '#6cc8ff') + trayLbl(362, 232, _t('svgOff'), '#c58cff');
+  }
+  if (kind === 'enter') {
+    s += arrow('M322 160Q300 150 240 172', '#6cc8ff');
+    s += label(229, 120, _t('svgBegin'), '#7dffb4') + trayLbl(322, 232, _t('svgStart'), '#6cc8ff');
+  }
+  if (kind === 'home') s += label(229, 120, `${_t('svgHome')}: ${_t('svgLocked')} 🔒`, '#ffe27a');
+  if (kind === 'bearoff') {
+    s += arrow('M250 70Q320 70 360 150', '#c58cff');
+    s += label(210, 120, _t('svgHome'), '#ffe27a') + trayLbl(362, 232, _t('svgOff'), '#c58cff');
+  }
+  return s + '</svg>';
+}
+function renderRules() {
+  const secs = STR[LANG].rulesSections || STR.nl.rulesSections;
+  document.getElementById('rulesBody').innerHTML = secs.map((sec) =>
+    `<section><h2>${sec.h}</h2>${sec.p.map((p, i) => `<p>${sec.n && i === sec.p.length - 1 ? `<span class="new">${_t('newTag')}</span> ` : ''}${p}</p>`).join('')}${sec.fig ? boardFig(sec.fig) : ''}</section>`).join('');
+}
+
+// "Toon plekken": beginvak, thuisvak en bakjes op het echte bord laten oplichten, met pijlen voor de looprichting
+const placeMeshes = [];
+let placesT = null;
+function showPlaces(p = 1) {
+  if (!placeMeshes.length) {
+    for (let pt = 1; pt <= 24; pt++) {
+      const m = new THREE.Mesh(fillGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 }));
+      const bot = isBottom(pt); m.position.set(ptX(pt), 0.05, bot ? FZ : -FZ); m.rotation.y = bot ? 0 : Math.PI; m.visible = false; m.userData.pt = pt; scene.add(m); placeMeshes.push(m);
+    }
+    const arrowGeo = (len) => { const sh = new THREE.Shape(), w = 0.14, h = 0.42; sh.moveTo(0, -w); sh.lineTo(len - 0.6, -w); sh.lineTo(len - 0.6, -h); sh.lineTo(len, 0); sh.lineTo(len - 0.6, h); sh.lineTo(len - 0.6, w); sh.lineTo(0, w); sh.closePath(); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; };
+    const len = (RX0 + 6 * PW) - LX0 - 0.6;
+    for (const z of [0.5, -0.5]) { const a = new THREE.Mesh(arrowGeo(len), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.6, 1.6), toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false })); a.position.set(0, 0.07, z); a.visible = false; a.userData.arrow = z; scene.add(a); placeMeshes.push(a); }
+  }
+  const beginSet = (pt) => (p === 1 ? pt <= 6 : pt >= 19), homeSet = (pt) => (p === 1 ? pt >= 19 : pt <= 6);
+  const x0 = LX0 + 0.3, x1 = RX0 + 6 * PW - 0.3;
+  for (const m of placeMeshes) {
+    if (m.userData.pt) {
+      const on = beginSet(m.userData.pt) || homeSet(m.userData.pt); m.visible = on;
+      if (on) m.material.color.set(beginSet(m.userData.pt) ? '#3dff8f' : '#ffd23f');
+    } else {
+      // wit: onder van rechts naar links, boven van links naar rechts; zwart andersom
+      const bottom = m.userData.arrow > 0, leftward = (p === 1) === bottom;
+      m.rotation.y = leftward ? Math.PI : 0; m.position.x = leftward ? x1 : x0; m.visible = true;
+      m.material.color.set(p === 1 ? new THREE.Color(1.6, 1.6, 1.6) : new THREE.Color(1.8, 1.4, 0.3));
+    }
+  }
+  for (const k of ['reserve', 'off']) trayEdge[p + k].forEach((m) => (m.visible = true));
+  flash(_t('places', { n: p === 1 ? _t('pWhite') : _t('pBlack') }), 6000);
+  clearTimeout(placesT);
+  placesT = setTimeout(() => { for (const m of placeMeshes) m.visible = false; refresh(); }, 6000);
+}
+const placesFor = () => (started && state.current === 2 && !isBot(2) ? 2 : 1);
+document.getElementById('rulesPlaces').addEventListener('click', () => { rulesEl.hidden = true; pick.hidden = true; showPlaces(placesFor()); });
+document.getElementById('tipPlaces').addEventListener('click', () => { tipCard.hidden = true; showPlaces(placesFor()); });
+document.getElementById('lesPlaces').addEventListener('click', () => { lessonCard.classList.add('small'); showPlaces(1); });
+
 // ---------- Oefenlessen ----------
 let lesson = -1, lessonDone = false, lessonRetryT = null;
 const lessonCard = document.getElementById('lessonCard');
 function showLesson(full) {
-  const L = LESSONS[lesson];
-  document.getElementById('lesTitle').textContent = `Les ${lesson + 1} van ${LESSONS.length}: ${L.title}`;
-  document.getElementById('lesTask').textContent = lessonDone ? 'Gelukt!' : 'Opdracht: ' + L.task;
+  const L = (STR[LANG].lessons || STR.nl.lessons)[lesson];
+  document.getElementById('lesTitle').textContent = _t('lesTitle', { i: lesson + 1, n: LESSONS.length, t: L.title });
+  document.getElementById('lesTask').textContent = lessonDone ? _t('lesDone') : _t('lesTask', { t: L.task });
   document.getElementById('lesText').textContent = lessonDone ? L.done : L.intro;
-  document.getElementById('lesNext').textContent = lesson === LESSONS.length - 1 ? 'Klaar: speel een echt spel' : 'Volgende les';
-  document.getElementById('lesInfo').textContent = full ? 'Begrepen' : 'Uitleg';
+  document.getElementById('lesNext').textContent = lesson === LESSONS.length - 1 ? _t('lastLesson') : _t('nextLesson');
+  document.getElementById('lesInfo').textContent = full ? _t('ok') : _t('explain');
   lessonCard.classList.toggle('small', !full); lessonCard.classList.toggle('done', lessonDone);
   lessonCard.hidden = false;
 }
@@ -1061,9 +1144,9 @@ function startLesson(i) {
 }
 function checkLesson() {
   if (lesson < 0 || lessonDone) return;
-  if (LESSONS[lesson].goal(state)) { lessonDone = true; showLesson(true); flash('Goed gedaan!', 1400); return; }
+  if (LESSONS[lesson].goal(state)) { lessonDone = true; showLesson(true); flash(_t('fGood'), 1400); return; }
   if (state.stage !== 'move' || state.current !== 1) {
-    flash('Net niet. Probeer het nog eens.', 1600);
+    flash(_t('fAlmost'), 1600);
     lessonRetryT = setTimeout(() => startLesson(lesson), 1700);
   } else lessonCard.classList.add('small');
 }
@@ -1084,7 +1167,7 @@ function botTick() {
   if (choosing === 2) return later(1100, () => {
     if (choosing !== 2) return;
     const yes = acceptFirstRoll(state, opp, tries[2]);
-    flash(yes ? 'Bot loopt deze worp' : 'Bot gooit opnieuw', 1100);
+    flash(yes ? _t('fBotYes') : _t('fBotNo'), 1100);
     document.getElementById(yes ? 'askYes' : 'askNo').click();
   });
   if (choosing) return;
@@ -1100,7 +1183,7 @@ function botTick() {
 document.getElementById('undoBtn').addEventListener('click', () => { if (history.length) { state = history.pop(); rebuildFromState(); autoSelect(); refresh(); } });
 const askEl = document.getElementById('ask');
 function showAsk(p) {
-  document.getElementById('askText').textContent = `${NAME[p]}, eerste worp ${tries[p]} van 3 (${state.dice[0]} en ${state.dice[1]}): wil je deze lopen?`;
+  document.getElementById('askText').textContent = _t('askText', { n: NAME[p], i: tries[p], a: state.dice[0], b: state.dice[1] });
   if (isBot(p)) return; // de bot beslist zelf (zie botTick)
   tip('firstRoll');
   askEl.hidden = false; document.getElementById('askYes').focus();
@@ -1112,7 +1195,7 @@ document.getElementById('askYes').addEventListener('click', () => {
 document.getElementById('askNo').addEventListener('click', () => {
   if (!choosing) return; choosing = 0; askEl.hidden = true;
   state = preRoll; dice.forEach((d) => (d.visible = false)); autoSelect(); refresh();
-  flash('Gooi opnieuw', 1200);
+  flash(_t('fAgain'), 1200);
 });
 function resetGame() { firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
 document.getElementById('newBtn').addEventListener('click', () => { openPicker(true); });
@@ -1123,7 +1206,7 @@ const resignAsk = document.getElementById('resignAsk');
 document.getElementById('resignBtn').addEventListener('click', () => {
   if (!started || state.stage === 'over' || lesson >= 0) return;
   const p = opp !== 'human' ? 1 : (state.current || 1);
-  document.getElementById('resignText').textContent = `${NAME[p]}, wil je opgeven? ${NAME[3 - p]} wint dan.`;
+  document.getElementById('resignText').textContent = _t('resignQ', { a: NAME[p], b: NAME[3 - p] });
   resignAsk.dataset.p = p; resignAsk.hidden = false;
 });
 document.getElementById('resignNo').addEventListener('click', () => { resignAsk.hidden = true; });
@@ -1132,25 +1215,25 @@ document.getElementById('resignYes').addEventListener('click', () => {
   const p = +resignAsk.dataset.p; if (!p || state.stage === 'over') return;
   choosing = 0; askEl.hidden = true;
   state = { ...state, stage: 'over', winner: 3 - p, queue: [], log: [...state.log, `${NAME[p]} geeft op. ${NAME[3 - p]} wint!`] };
-  history = []; selected = null; refresh(); flash(`${NAME[p]} geeft op: ${NAME[3 - p]} wint!`, 4000);
+  history = []; selected = null; refresh(); flash(_t('resignDone', { a: NAME[p], b: NAME[3 - p] }), 4000);
 });
 
 // ---------- Startscherm: leeuw of blad ----------
 const pick = document.getElementById('pick'), goBtn = document.getElementById('goBtn');
 let pickerResets = true;
-const OPTS = [['lion', 'Leeuw', 'assets/lion.gif'], ['leaf', 'Blad', 'assets/leaf.gif']];
+const OPTS = [['lion', 'assets/lion.gif'], ['leaf', 'assets/leaf.gif']];
 function renderPicker() {
   document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
-  document.getElementById('oppts').innerHTML = [['human', '2 spelers', 'Samen op dit apparaat'], ...Object.entries(LEVELS).map(([k, l]) => [k, 'Bot ' + l.toLowerCase(), { easy: 'Speelt zomaar wat', normal: 'Kiest per steen de beste zet', hard: 'Denkt de hele worp vooruit en let op risico' }[k]])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
-  document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
+  document.getElementById('oppts').innerHTML = [['human', _t('human'), _t('humanSub')], ...Object.keys(LEVELS).map((k) => [k, _t('botName') + ' ' + _t(k).toLowerCase(), _t(k + 'Sub')])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
+  document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
     const p = +box.dataset.p;
-    box.innerHTML = OPTS.map(([k, label, src]) => `<button type="button" class="opt" data-k="${k}" aria-pressed="${choice[p] === k}"><img src="${src}" alt="">${label}</button>`).join('');
+    box.innerHTML = OPTS.map(([k, src]) => [k, _t(k), src]).map(([k, label, src]) => `<button type="button" class="opt" data-k="${k}" aria-pressed="${choice[p] === k}"><img src="${src}" alt="">${label}</button>`).join('');
   }
 }
 pick.addEventListener('click', (e) => {
   const oo = e.target.closest('.oopt');
-  if (oo) { opp = oo.dataset.o; pickerResets = true; goBtn.textContent = 'Start spel'; for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
+  if (oo) { opp = oo.dataset.o; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
   const bb = e.target.closest('.bopt');
   if (bb) { applyBoardStyle(bb.dataset.b); for (const x of bb.parentElement.children) x.setAttribute('aria-pressed', String(x === bb)); return; }
   const b = e.target.closest('.opt'); if (!b) return;
@@ -1159,7 +1242,7 @@ pick.addEventListener('click', (e) => {
 });
 function openPicker(resets) {
   pickerResets = resets;
-  goBtn.textContent = MODEL ? (resets ? 'Start spel' : 'Verder spelen') : 'Bord laden...';
+  goBtn.textContent = MODEL ? (resets ? _t('start') : _t('cont')) : _t('boardLoading');
   renderPicker(); pick.hidden = false; goBtn.focus();
 }
 document.getElementById('optTips').addEventListener('change', (e) => { tipsOn = e.target.checked; if (tipsOn) { tipSeen = {}; try { localStorage.removeItem('tt-tips-seen'); } catch (x) {} } try { localStorage.setItem('tt-tips', tipsOn ? 'on' : 'off'); } catch (x) {} });
@@ -1171,7 +1254,7 @@ function startGame() {
   pendingStart = false; lesson = -1; document.getElementById('lessonCard').hidden = true;
   try { localStorage.setItem('tt-emblem', JSON.stringify(choice)); } catch (e) {}
   try { localStorage.setItem('tt-opp', opp); } catch (e) {}
-  NAME[2] = opp === 'human' ? 'Queen Mari' : `Bot · ${LEVELS[opp]}`; document.querySelector('#card2 .name').textContent = NAME[2];
+  NAME[2] = opp === 'human' ? 'Queen Mari' : `${_t('botName')} · ${_t(opp)}`; document.querySelector('#card2 .name').textContent = NAME[2];
   botPlan = []; clearTimeout(botTimer); botTimer = null;
   updateAvatars(); buildPieces();
   if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
@@ -1271,7 +1354,7 @@ function addMsg(text, p) { const li = document.createElement('li'); li.className
 document.getElementById('chatBtn').addEventListener('click', () => { chat.classList.toggle('open'); badge.textContent = ''; });
 document.getElementById('chatClose').addEventListener('click', () => chat.classList.remove('open'));
 document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) addMsg(v, state.current || 1); i.value = ''; });
-document.getElementById('quick').innerHTML = ['Respect!', 'Goeie worp', 'Jammer man', 'Tric Trac!'].map((q) => `<button type="button">${q}</button>`).join('');
+const renderQuick = () => document.getElementById('quick').innerHTML = _t('quick').map((q) => `<button type="button">${q}</button>`).join('');
 document.getElementById('quick').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') addMsg(e.target.textContent, state.current || 1); });
 
 window.__tt = { project(x, z) { const v = new THREE.Vector3(x, 0, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, ptX, FZ, TRAYX, TRW, state: () => state, started: () => started,
@@ -1280,6 +1363,19 @@ window.__tt = { project(x, z) { const v = new THREE.Vector3(x, 0, z).project(cam
     pip.traverse((o) => { if (!o.isMesh || !/Pip/.test([].concat(o.material)[0].name)) return; const p = o.geometry.attributes.position, c = new Map();
       for (let i = 0; i < p.count; i++) { const w = new THREE.Vector3().fromBufferAttribute(p, i); w.y -= DIE * S / 2; w.applyQuaternion(q); if (w.y > DIE * S / 2 * 0.85) c.set(Math.round(w.x * 1000) + ',' + Math.round(w.z * 1000), 1); }
       const pts = [...c.keys()].map((k) => k.split(',').map(Number)), cl = []; for (const a of pts) if (!cl.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 8.5)) cl.push(a); n = cl.length; }); return n; } };
+// taalkeuze in het startscherm
+const langSel = document.getElementById('langSel');
+langSel.innerHTML = Object.entries(LANGS).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+langSel.value = LANG;
+langSel.addEventListener('change', () => {
+  LANG = langSel.value; try { localStorage.setItem('tt-lang', LANG); } catch (e) {}
+  applyStatic(); renderQuick(); renderRules(); renderPicker();
+  goBtn.textContent = MODEL ? (pickerResets ? _t('start') : _t('cont')) : _t('boardLoading');
+  if (opp !== 'human') { NAME[2] = `${_t('botName')} · ${_t(opp)}`; document.querySelector('#card2 .name').textContent = NAME[2]; }
+  if (lesson >= 0) showLesson(!lessonCard.classList.contains('small'));
+  refresh();
+});
+applyStatic(); renderQuick(); renderRules();
 updateAvatars(); openPicker(true); resize(); refresh();
 tick();
 }
