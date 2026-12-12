@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#050806">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tric Trac">
+<title>Tric Trac Neon 3D</title>
+<meta name="claude:search" content="Tric Trac in een neon reggae-stijl: een glazen backgammon-bord met een gouden rand, wit en zwart oplichtende punten en witte en zwarte glazen schijven, gemaakt in Blender. Elke speler kiest bij de start een leeuw of een blad als embleem op zijn schijven en gooit met een eigen paar dobbelstenen. Spelerskaarten, voortgangsbalk, zet terug en een chatvenster op een kleurrijke achtergrond.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: speels en zelfverzekerd, een avond spel met vrienden
+   IDEA: een glazen bord met gouden rand, zwart-wit punten, op de reggae-achtergrond van de speler
+   PICTURE: het Blender-bord vult het scherm, HUD als zwevend glas eromheen
+   COLOUR and TYPE: nachtzwart, wit, goud, met groen en rood licht; Rubik zwaar voor namen
+   LAYOUT: spelers links en rechts boven, doel in het midden, bord groot, bediening onder */
+:root{--g:#3dff8f;--y:#ffd23f;--r:#ff3d55;--ink:#f3f7ee;--soft:#a7b5a6;--glass:rgba(255,255,255,.07);--line:rgba(255,255,255,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:15px/1.4 Rubik,system-ui,sans-serif;overflow:hidden;background:#050806}
+.app{position:relative;z-index:1;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:10px clamp(8px,1.6vw,22px)}
+.glass{background:rgba(10,14,11,.42);border:1px solid var(--line);backdrop-filter:blur(14px) saturate(140%);-webkit-backdrop-filter:blur(14px) saturate(140%);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.12)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.player{display:flex;gap:12px;align-items:center;padding:8px 12px;transition:box-shadow .3s,border-color .3s}
+.player.p2{flex-direction:row-reverse;text-align:right}
+.player.active.p1{border-color:#fff;box-shadow:0 0 0 1px #fff,0 0 26px rgba(255,255,255,.4)}
+.player.active.p2{border-color:var(--y);box-shadow:0 0 0 1px var(--y),0 0 26px rgba(255,210,63,.45)}
+.ava{flex:none;width:54px;height:54px;border-radius:14px;display:grid;place-items:center;position:relative}
+.ava img{width:80%;height:80%;object-fit:contain}
+.p1 .ava{background:radial-gradient(circle at 35% 30%,#ffffff,#cfcfcf);border:2px solid #fff}
+.p2 .ava{background:radial-gradient(circle at 35% 30%,#2a2a2a,#050505);border:2px solid var(--y)}
+.ava .n{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);background:#0b0f0c;border:1px solid var(--line);border-radius:8px;font-size:12px;font-weight:700;padding:0 6px}
+.who .tag{font-size:11px;letter-spacing:.04em;color:var(--soft)}
+.who .name{font-size:clamp(14px,1.6vw,19px);font-weight:800;line-height:1.1}
+.who .st{font-size:13px;color:var(--soft)}
+.active .who .st{color:var(--ink);font-weight:500}
+.meter{display:flex;gap:4px;margin-top:5px}
+.meter i{width:9px;height:6px;border-radius:2px;background:rgba(255,255,255,.12)}
+.p1 .meter i.on{background:#fff;box-shadow:0 0 6px #fff}
+.p2 .meter{justify-content:flex-end}
+.p2 .meter i.on{background:var(--y);box-shadow:0 0 6px var(--y)}
+.goal{padding:8px 14px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.goal b{font-size:clamp(13px,1.5vw,18px);font-weight:800;letter-spacing:.02em}
+.race{position:relative;height:12px;border-radius:7px;background:rgba(0,0,0,.45);overflow:hidden;border:1px solid var(--line)}
+.race .a,.race .b{position:absolute;top:0;bottom:0;transition:width .4s}
+.race .a{left:0;background:linear-gradient(90deg,#fff,var(--g));box-shadow:0 0 10px #fff}
+.race .b{right:0;background:linear-gradient(270deg,var(--y),var(--r));box-shadow:0 0 10px var(--y)}
+.goal small{color:var(--soft);font-size:12px}
+.mid{position:relative;min-height:0}
+#stage{position:absolute;inset:0;}#stage canvas{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);z-index:2}
+.ro{display:flex;margin-left:auto}.p2 .ro{margin-left:0;margin-right:auto}
+.die.p1{border-color:#fff;background:#f4f4f0;box-shadow:0 0 16px rgba(255,255,255,.6)}.die.p1 i{background:#111;box-shadow:none}
+.die.p2{border-color:var(--y);background:#0b0b0b;box-shadow:0 0 16px rgba(255,210,63,.5)}.die.p2 i{background:#fff;box-shadow:0 0 4px #fff}
+.bottom{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center}
+.left,.right{display:flex;gap:8px;flex-wrap:wrap}
+.right{justify-content:flex-end}
+button{font:inherit;font-weight:700;letter-spacing:.02em;min-height:46px;padding:0 18px;border-radius:14px;cursor:pointer;color:var(--ink);background:rgba(10,14,11,.45);border:1px solid var(--line);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+button:hover:not(:disabled){border-color:rgba(255,255,255,.35)}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.center{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 14px}
+.roll{min-width:150px;font-size:17px;border-color:var(--y);box-shadow:0 0 18px rgba(255,210,63,.35),inset 0 1px 0 rgba(255,255,255,.2);background:linear-gradient(180deg,rgba(255,210,63,.22),rgba(255,210,63,.06))}
+.dice{display:flex;gap:8px}
+.die{width:46px;height:46px;border-radius:11px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.4);box-shadow:0 0 14px rgba(255,210,63,.25),inset 0 1px 0 rgba(255,255,255,.4);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px}
+.die i{width:8px;height:8px;border-radius:50%;place-self:center;background:var(--y);box-shadow:0 0 6px var(--y)}
+.die.empty{opacity:.35}
+.die.roll-anim{animation:tumble .5s ease-out}
+@keyframes tumble{0%{transform:rotate(-200deg) scale(.6)}100%{transform:none}}
+.queue{display:flex;gap:5px;align-items:center}
+.chip{min-width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-weight:800;font-size:14px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.chip.next{border-color:var(--y);color:var(--y);box-shadow:0 0 10px rgba(255,210,63,.5)}
+.dbl{font-size:12px;color:var(--soft);white-space:nowrap}
+.msg{position:absolute;left:50%;top:14%;transform:translate(-50%,-50%);padding:14px 22px;font-weight:800;font-size:clamp(16px,2.4vw,26px);pointer-events:none;opacity:0;transition:opacity .25s;text-align:center}
+.msg.show{opacity:1}
+.ask{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);pointer-events:auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;text-align:center;width:min(520px,calc(100% - 16px));z-index:3}
+.ask[hidden]{display:none}.ask b{flex-basis:100%;font-size:15px}
+.ask .yes{border-color:var(--y);background:linear-gradient(180deg,rgba(255,210,63,.3),rgba(255,210,63,.08))}
+.chat{position:fixed;right:clamp(8px,1.6vw,22px);bottom:78px;width:min(340px,calc(100vw - 16px));max-height:min(460px,60vh);display:none;flex-direction:column;z-index:5;background:rgba(12,18,14,.72)}
+.chat.open{display:flex}
+.chat header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700}
+.chat header button{min-height:34px;padding:0 10px}
+.chat ul{list-style:none;margin:0;padding:10px 14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:6px}
+.chat li{max-width:85%;padding:6px 10px;border-radius:12px;background:rgba(255,255,255,.08)}
+.chat li.p1{align-self:flex-start;border:1px solid rgba(255,255,255,.6)}
+.chat li.p2{align-self:flex-end;border:1px solid rgba(255,210,63,.6)}
+.chat li.sys{align-self:center;background:none;color:var(--soft);font-size:12px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.quick button{min-height:32px;padding:0 10px;font-size:13px;font-weight:500}
+.chat form{display:flex;gap:6px;padding:0 10px 10px}
+.chat input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:42px}
+.badge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--r);font-size:11px;margin-left:6px}
+.badge:empty{display:none}
+/* Startscherm: embleem kiezen */
+.pick{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
+.pick[hidden]{display:none}
+.pick .box{width:min(760px,100%);max-height:100%;overflow:auto;padding:20px clamp(14px,3vw,28px);display:flex;flex-direction:column;gap:16px}
+.pick h1{margin:0;font-size:clamp(22px,3.4vw,32px);line-height:1.05;font-weight:800}
+.pick p{margin:0;color:var(--soft)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.col h2{margin:0 0 8px;font-size:16px;font-weight:700}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;border-radius:14px}
+.opt img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 40%;border-radius:10px;background:#f1f1ef}
+.bopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bopt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:stretch;border-radius:14px;text-align:left;font-size:13px}
+.bopt small{font-weight:400;color:var(--soft);font-size:11px;line-height:1.25;white-space:normal}
+.bopt .sw{height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.15)}
+.sw.neon{background:repeating-linear-gradient(90deg,#f2f2ee 0 9px,#101211 9px 18px),#0b0d0c;background-size:100% 55%;background-repeat:no-repeat;box-shadow:inset 0 0 0 3px #c9a24a,inset 0 -26px 0 rgba(60,120,60,.5)}
+.sw.marmer{background:linear-gradient(90deg,transparent 46%,#e0a640 46% 54%,transparent 54%),repeating-linear-gradient(90deg,#f6f6f2 0 9px,#141414 9px 18px) top/100% 55% no-repeat,#d9d9d4;box-shadow:inset 0 0 0 3px #c9a24a}
+.sw.hout{background:repeating-linear-gradient(90deg,#741210 0 9px,#1b1715 9px 18px) top/100% 55% no-repeat,#cfb085;box-shadow:inset 0 0 0 4px #5b3a23}
+.bopt[aria-pressed=true],.opt[aria-pressed=true]{border-color:var(--y);box-shadow:0 0 0 2px var(--y),0 0 18px rgba(255,210,63,.45)}
+.go{align-self:center;min-width:200px;font-size:17px;border-color:var(--y);background:linear-gradient(180deg,rgba(255,210,63,.3),rgba(255,210,63,.08))}
+.go:disabled{opacity:.5}
+@media(max-width:760px){
+ body{overflow:auto}.app{height:auto;min-height:100%}
+ .top{grid-template-columns:1fr 1fr}.goal{grid-column:1/-1;order:-1}
+ .ava{width:40px;height:40px}.meter i{width:6px}
+ .mid{aspect-ratio:1/1}
+ .bottom{grid-template-columns:1fr}.center{justify-content:center;flex-wrap:wrap}.left,.right{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.die.roll-anim{animation:none}}
+
+/* Compacte layout: spelers naast het bord */
+.app{pointer-events:none}.app>*:not(.mid),.top>*{pointer-events:auto}.mid{pointer-events:none}.mid .msg{pointer-events:none}
+.app{grid-template-columns:150px minmax(0,1fr) 150px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"p1 goal p2" "p1 mid p2" "bot bot bot";gap:8px;padding:8px clamp(6px,1.2vw,16px)}
+.top{display:contents}
+#card1{grid-area:p1;align-self:center}#card2{grid-area:p2;align-self:center}
+.player,.player.p2{flex-direction:column;text-align:center;padding:14px 8px;gap:8px}
+.player .meter,.p2 .meter{justify-content:center;flex-wrap:wrap;max-width:112px;margin:6px auto 0}
+.ro,.p2 .ro{margin:0;min-height:34px}
+.who .name{font-size:15px}.who .st{font-size:12px}
+.ava{width:48px;height:48px}
+.goal{grid-area:goal;justify-self:center;width:min(420px,100%);padding:5px 12px;gap:3px;border-radius:12px}
+.goal b{font-size:13px}.race{height:7px}.goal small{font-size:11px}
+.mid{grid-area:mid}.bottom{grid-area:bot}
+button{min-height:38px;padding:0 13px;font-size:13px;border-radius:11px}
+.roll{min-width:110px;font-size:14px}
+.die{width:34px;height:34px;padding:5px;border-radius:8px}.die i{width:6px;height:6px}
+.chip{min-width:22px;height:22px;font-size:12px;border-radius:7px}
+.center{gap:8px;padding:4px 6px 4px 10px;border-radius:12px}
+.msg{font-size:clamp(14px,1.8vw,20px);padding:10px 18px}
+.chat{bottom:60px}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"goal goal" "p1 p2" "mid mid" "bot bot"}
+ .player,.player.p2{flex-direction:row;text-align:left;padding:8px}
+ .player.p2{flex-direction:row-reverse;text-align:right}
+ .player .meter{display:none}.ro{min-height:0}
+ .mid{aspect-ratio:auto}
+ body{overflow:hidden}.app{height:100%;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .bottom .left,.bottom .right{display:contents}.bottom{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+}
+/* Kleine spelerskaarten boven in de hoeken */
+.app{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"p1 goal p2" "mid mid mid" "bot bot bot";grid-template-rows:auto minmax(0,1fr) auto}
+#card1{justify-self:start;align-self:start}#card2{justify-self:end;align-self:start}
+.player,.player.p2{flex-direction:row;text-align:left;padding:5px 10px 5px 6px;gap:8px;border-radius:12px;width:auto;max-width:260px}
+.player.p2{flex-direction:row-reverse;text-align:right;padding:5px 6px 5px 10px}
+.ava{width:34px;height:34px;border-radius:10px}
+.ava .n{font-size:10px;bottom:-7px;padding:0 4px}
+.who .tag{display:none}.who .name{font-size:13px}.who .st{font-size:11px}
+.player .meter,.p2 .meter{max-width:none;margin:3px 0 0;gap:2px;flex-wrap:nowrap}
+.p2 .meter{justify-content:flex-end}
+.meter i{width:5px;height:4px}
+.ro,.p2 .ro{min-height:0}.ro .die{width:26px;height:26px;padding:4px;border-radius:6px}.ro .die i{width:5px;height:5px}
+.goal{width:min(340px,100%)}
+@media(max-width:760px){
+ .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"goal goal" "p1 p2" "mid mid" "bot bot";grid-template-rows:auto auto minmax(0,1fr) auto}
+ .player .meter{display:flex}
+}
+/* Eén smalle rij boven (namen in de hoeken, doel in het midden) en één rij knoppen onder: meer ruimte voor het bord */
+.app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "mid" "bot";grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:6px clamp(6px,1vw,12px)}
+.top{grid-area:top;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#card1,#card2{flex:0 1 auto;align-self:flex-start}
+.goal{flex:0 1 320px;align-self:flex-start;grid-area:auto;padding:4px 10px}
+.bottom{display:flex;flex-wrap:nowrap;justify-content:space-between;align-items:center;gap:6px}
+.bottom .left,.bottom .right{display:flex;flex-wrap:nowrap;gap:6px}
+button{min-height:32px;padding:0 10px;font-size:12px;border-radius:9px;white-space:nowrap}
+.roll{min-width:84px;font-size:13px}
+.center{gap:6px;padding:3px 4px 3px 8px;border-radius:10px}
+.dice .die{width:28px;height:28px;padding:4px;border-radius:7px}.dice .die i{width:5px;height:5px}
+.chip{min-width:20px;height:20px;font-size:11px;border-radius:6px}
+.dbl{font-size:11px}
+@media(max-width:760px){
+ .top{flex-wrap:nowrap;gap:4px}.goal{order:0;flex:1 1 0;padding:3px 6px}.goal b{font-size:11px}.goal small{display:none}
+ #card1,#card2{flex:0 1 auto}.player .who .st,.player .meter{display:none}.who .name{font-size:12px}
+}
+/* ===== Indeling per schermvorm ===== */
+/* Knoppen met pictogram; op de computer met tekst erbij */
+button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.acts button,.menu button{display:inline-flex;align-items:center;gap:6px}
+.acts,.menu{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.menu{justify-content:flex-end}
+.badge{position:relative}
+button[hidden]{display:none!important}
+/* Computer en tablet liggend: spelers en doel boven, bord, één rij onder */
+.app{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-areas:"top top top" "mid mid mid" "acts center menu";grid-template-rows:auto minmax(0,1fr) auto}
+.acts{grid-area:acts}.center{grid-area:center}.menu{grid-area:menu}
+.confirm{position:fixed;bottom:70px;z-index:6}
+/* Telefoon staand: menu en spelers boven, bord over de volle breedte, dobbelstenen en knoppen onder */
+@media (orientation:portrait) and (max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"menu menu" "p1 p2" "mid mid" "center center" "acts acts";grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:8px;padding:max(8px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+ .top{display:contents}.goal{display:none}
+ #card1{grid-area:p1}#card2{grid-area:p2}#card1,#card2{max-width:none;width:100%;justify-self:stretch;align-self:stretch}
+ .player,.player.p2{padding:6px 10px 6px 6px}
+ .player .who .st{display:block;font-size:11px}.who .name{font-size:13px}
+ .menu{justify-content:center;gap:10px}
+ .menu button,.acts button{min-height:40px;padding:0 12px;border-radius:12px}
+ .menu button span{display:none}.menu button{width:44px;justify-content:center;padding:0}
+ .center{justify-self:center;padding:8px 10px 8px 14px;gap:12px;border-radius:16px}
+ .center .dice .die{width:40px;height:40px;padding:6px;border-radius:9px}.center .dice .die i{width:7px;height:7px}
+ .roll{min-width:120px;min-height:44px;font-size:15px}
+ .acts{justify-content:center;gap:12px}.acts button{min-width:130px;justify-content:center;font-size:13px}
+ .chat{bottom:120px}
+}
+/* Telefoon liggend: glazen paneel links met alles, bord vult de rest */
+@media (orientation:landscape) and (max-height:560px){
+ .app{grid-template-columns:clamp(170px,26vw,230px) minmax(0,1fr);grid-template-areas:"menu mid" "p1 mid" "p2 mid" "center mid" "acts mid" ". mid";grid-template-rows:auto auto auto auto auto minmax(0,1fr);gap:6px 10px;padding:max(6px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+ .app::before{content:"";grid-column:1;grid-row:1/-1;margin:-6px 0 -6px -8px;border-radius:0 18px 18px 0;background:rgba(10,14,11,.42);border-right:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);pointer-events:none}
+ .top{display:contents}.goal{display:none}
+ #card1{grid-area:p1}#card2{grid-area:p2}#card1,#card2,.player.p2{max-width:none;width:100%;flex-direction:row;text-align:left;padding:4px 8px 4px 4px}
+ .player .who .st{display:block;font-size:10px}.who .name{font-size:12px}
+ .menu{justify-content:flex-start;gap:6px}.menu button span{display:none}.menu button{width:38px;min-height:34px;padding:0;justify-content:center}
+ .center{flex-wrap:wrap;justify-content:center;gap:6px;padding:6px}
+ .center .dice .die{width:34px;height:34px;padding:5px}.roll{flex-basis:100%;min-height:36px}
+ .acts{flex-direction:column;align-items:stretch;gap:6px}.acts button{min-height:34px;justify-content:flex-start}
+ .chat{bottom:8px;right:8px;max-height:calc(100vh - 16px)}
+ .confirm{bottom:12px;left:calc(50% + 110px)}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="stage"><div class="load" id="load">Bord wordt geladen...</div></div>
+<div class="app">
+  <div class="top">
+    <div class="glass player p1" id="card1">
+      <div class="ava"><img id="ava1" src="assets/emblem_lion_black.png" alt=""><span class="n" id="off1">0</span></div>
+      <div class="who"><div class="tag">Speler 1 · wit</div><div class="name">Lion Soldier</div><div class="st" id="st1">Wacht</div><div class="meter" id="m1"></div></div>
+      <div class="ro" id="ro1"></div>
+    </div>
+    <div class="glass goal">
+      <b>Wie als eerste alles uitspeelt, wint</b>
+      <div class="race"><div class="a" id="raceA"></div><div class="b" id="raceB"></div></div>
+      <small id="phase">Startworp</small>
+    </div>
+    <div class="glass player p2" id="card2">
+      <div class="ava"><img id="ava2" src="assets/emblem_leaf_white.png" alt=""><span class="n" id="off2">0</span></div>
+      <div class="who"><div class="tag">Speler 2 · zwart</div><div class="name">Queen Mari</div><div class="st" id="st2">Wacht</div><div class="meter" id="m2"></div></div>
+      <div class="ro" id="ro2"></div>
+    </div>
+  </div>
+
+  <div class="mid">
+    <div class="glass msg" id="msg"></div>
+    <div class="glass ask" id="ask" hidden><b id="askText"></b><button class="yes" id="askYes">Ja, deze worp lopen</button><button id="askNo">Nee, opnieuw gooien</button></div>
+  </div>
+
+  <div class="acts">
+    <button id="undoBtn" title="Zet terug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span>Zet terug</span></button>
+    <button id="resignBtn" title="Opgeven"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg><span>Opgeven</span></button>
+  </div>
+  <div class="glass center">
+    <div class="queue" id="queue"></div>
+    <div class="dice" id="dice"></div>
+    <button class="roll" id="rollBtn">Gooien</button>
+    <span class="dbl" id="dbl"></span>
+  </div>
+  <div class="menu">
+    <button id="chatBtn" title="Chat" aria-label="Chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Chat</span><b class="badge" id="badge"></b></button>
+    <button id="embBtn" title="Stijl" aria-label="Stijl"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Stijl</span></button>
+    <button id="camBtn" title="Camera" aria-label="Camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Camera</span></button>
+    <button id="installBtn" title="Installeren" aria-label="Installeren" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span>Installeren</span></button>
+    <button id="newBtn" title="Nieuw spel" aria-label="Nieuw spel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span>Nieuw spel</span></button>
+  </div>
+</div>
+<div class="glass ask confirm" id="iosHelp" hidden><b>Installeren op iPhone of iPad: tik onderaan in Safari op Delen (het vierkantje met de pijl) en kies "Zet op beginscherm".</b><button id="iosOk">Begrepen</button></div>
+<div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes">Ja, opgeven</button><button id="resignNo">Nee, verder spelen</button></div>
+
+<div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="glass box">
+    <h1 id="pickTitle">Kies je bord en embleem</h1>
+    <div class="col"><h2>Bord</h2><div class="bopts" id="bopts"></div></div>
+    <p>Het embleem staat op al je schijven. Je kunt hetzelfde kiezen als je tegenstander, de kleur van de schijven is anders.</p>
+    <div class="cols">
+      <div class="col"><h2>Speler 1 · witte schijven</h2><div class="opts" data-p="1"></div></div>
+      <div class="col"><h2>Speler 2 · zwarte schijven</h2><div class="opts" data-p="2"></div></div>
+    </div>
+    <button class="go" id="goBtn" disabled>Bord laden...</button>
+  </div>
+</div>
+
+<div class="glass chat" id="chat" role="dialog" aria-label="Chat">
+  <header>Chat <small style="color:var(--soft);font-weight:400">lokaal, online volgt</small><button id="chatClose" aria-label="Sluiten">Sluit</button></header>
+  <ul id="chatList"><li class="sys">Berichten blijven op dit apparaat zolang online spelen nog niet gebouwd is.</li></ul>
+  <div class="quick" id="quick"></div>
+  <form id="chatForm"><input id="chatIn" maxlength="200" placeholder="Typ een bericht" autocomplete="off"><button>Stuur</button></form>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+{
+// Tric Trac spelregels (Nederlandse variant). Puur, zonder beeld.
+// Speler 1 loopt 1 -> 24, speler 2 loopt 24 -> 1.
+// Bord: board[1..24] = { owner: 0|1|2, count }.
+
+const P1 = 1, P2 = 2;
+const NAAM = { 1: 'Wit', 2: 'Zwart' };
+const plek = (x) => (x === 'reserve' ? 'naast bord' : x === 'bar' ? 'bar' : x === 'off' ? 'uit' : 'vak ' + x);
+const other = (p) => (p === P1 ? P2 : P1);
+
+function newGame() {
+  const board = [];
+  for (let i = 0; i <= 25; i++) board.push({ owner: 0, count: 0 });
+  return {
+    board,
+    reserve: { 1: 15, 2: 15 }, // naast het bord, nog in te brengen
+    bar: { 1: 0, 2: 0 },
+    off: { 1: 0, 2: 0 }, // uitgespeeld
+    current: 0, // 0 = nog niet bepaald (startworp)
+    stage: 'rolloff', // rolloff | roll | move | over
+    rolloff: { 1: 0, 2: 0 },
+    dice: [0, 0],
+    queue: [],
+    sequential: false, // dubbel / tric trac: reeks op volgorde
+    reroll: false,
+    doubleCount: 0,
+    winner: 0,
+    log: [],
+  };
+}
+
+const clone = (s) => JSON.parse(JSON.stringify(s));
+const dir = (p) => (p === P1 ? 1 : -1);
+// Inbrengpunt voor dobbelwaarde d
+const entryPoint = (p, d) => (p === P1 ? d : 25 - d);
+// Afstand tot uitspelen
+const distOff = (p, pt) => (p === P1 ? 25 - pt : pt);
+const inHome = (p, pt) => (p === P1 ? pt >= 19 : pt <= 6);
+
+function allHome(s, p) {
+  if (s.reserve[p] > 0 || s.bar[p] > 0) return false;
+  for (let i = 1; i <= 24; i++) {
+    const c = s.board[i];
+    if (c.owner === p && c.count > 0 && !inHome(p, i)) return false;
+  }
+  return true;
+}
+
+// Fase per speler: 1 inbrengen, 2 lopen, 3 uitspelen
+function playerPhase(s, p) {
+  if (s.reserve[p] > 0) return 1;
+  return allHome(s, p) ? 3 : 2;
+}
+
+function canLand(s, p, pt) {
+  const c = s.board[pt];
+  return !(c.owner === other(p) && c.count >= 2);
+}
+
+// Alle zetten voor speler p met dobbelwaarde d.
+// Een zet: { from, to, die }  from: 'reserve' | 'bar' | 1..24 ; to: 1..24 | 'off'
+function movesForDie(s, p, d) {
+  const res = [];
+  if (s.bar[p] > 0) {
+    const to = entryPoint(p, d);
+    if (canLand(s, p, to)) res.push({ from: 'bar', to, die: d });
+    return res;
+  }
+  if (s.reserve[p] > 0) {
+    const to = entryPoint(p, d);
+    if (canLand(s, p, to)) res.push({ from: 'reserve', to, die: d });
+    return res;
+  }
+  const home = allHome(s, p);
+  let farthest = 0, farthestPt = 0;
+  if (home) {
+    for (let i = 1; i <= 24; i++) {
+      const c = s.board[i];
+      if (c.owner === p && c.count > 0 && distOff(p, i) > farthest) {
+        farthest = distOff(p, i); farthestPt = i;
+      }
+    }
+  }
+  for (let i = 1; i <= 24; i++) {
+    const c = s.board[i];
+    if (c.owner !== p || c.count === 0) continue;
+    // Een schijf in de thuiszone staat vast: alleen uitspelen, niet meer lopen
+    if (inHome(p, i)) {
+      if (home) {
+        const dist = distOff(p, i);
+        if (dist === d || (d > farthest && i === farthestPt)) res.push({ from: i, to: 'off', die: d });
+      }
+      continue;
+    }
+    const to = i + dir(p) * d;
+    if (to >= 1 && to <= 24) {
+      if (canLand(s, p, to)) res.push({ from: i, to, die: d });
+    } else if (home) {
+      const dist = distOff(p, i);
+      if (dist === d || (d > farthest && i === farthestPt)) {
+        res.push({ from: i, to: 'off', die: d });
+      }
+    }
+  }
+  return res;
+}
+
+function applyRaw(s, p, m) {
+  if (m.from === 'bar') s.bar[p]--;
+  else if (m.from === 'reserve') s.reserve[p]--;
+  else {
+    const c = s.board[m.from];
+    c.count--; if (c.count === 0) c.owner = 0;
+  }
+  let hit = false;
+  if (m.to === 'off') s.off[p]++;
+  else {
+    const t = s.board[m.to];
+    if (t.owner === other(p) && t.count === 1) {
+      t.count = 0; t.owner = 0; s.bar[other(p)]++; hit = true;
+    }
+    t.owner = p; t.count++;
+  }
+  return hit;
+}
+
+// Hoeveel stenen van een gewone worp maximaal speelbaar zijn
+function maxUsable(s, p, dice) {
+  if (dice.length === 0) return 0;
+  let best = 0;
+  for (let k = 0; k < dice.length; k++) {
+    const rest = dice.filter((_, j) => j !== k);
+    for (const m of movesForDie(s, p, dice[k])) {
+      const t = clone(s); applyRaw(t, p, m);
+      best = Math.max(best, 1 + maxUsable(t, p, rest));
+      if (best === dice.length) return best;
+    }
+  }
+  return best;
+}
+
+// Zetten die nu gespeeld mogen worden
+function legalMoves(s) {
+  if (s.stage !== 'move') return [];
+  const p = s.current;
+  if (s.sequential) return movesForDie(s, p, s.queue[0]);
+  const need = maxUsable(s, p, s.queue);
+  if (need === 0) return [];
+  const out = [];
+  const seen = new Set();
+  for (let k = 0; k < s.queue.length; k++) {
+    const d = s.queue[k];
+    if (seen.has(d)) continue; seen.add(d);
+    const rest = s.queue.filter((_, j) => j !== k);
+    for (const m of movesForDie(s, p, d)) {
+      const t = clone(s); applyRaw(t, p, m);
+      if (1 + maxUsable(t, p, rest) === need) out.push(m);
+    }
+  }
+  return out;
+}
+
+function endTurnOrReroll(s, forfeit) {
+  s.queue = [];
+  if (!forfeit && s.reroll) {
+    s.stage = 'roll';
+    s.log.push(`${NAAM[s.current]} mag opnieuw gooien.`);
+  } else {
+    s.current = other(s.current);
+    s.doubleCount = 0;
+    s.stage = 'roll';
+    s.log.push(`Beurt naar ${NAAM[s.current]}.`);
+  }
+  s.reroll = false; s.sequential = false;
+}
+
+function checkStuck(s) {
+  if (s.stage !== 'move') return;
+  if (s.queue.length === 0) return endTurnOrReroll(s, false);
+  if (legalMoves(s).length === 0) {
+    if (s.sequential) {
+      s.log.push(`${NAAM[s.current]} kan ${s.queue[0]} niet zetten: rest van de beurt vervalt.`);
+      return endTurnOrReroll(s, true);
+    }
+    s.log.push(`${NAAM[s.current]} kan niet verder zetten.`);
+    endTurnOrReroll(s, false);
+  }
+}
+
+// Startworp: elke speler gooit een steen. rng() geeft 1..6.
+function rollOff(s0, v1, v2) {
+  const s = clone(s0);
+  s.rolloff = { 1: v1, 2: v2 };
+  if (v1 === v2) { s.log.push(`Startworp gelijk (${v1}): opnieuw.`); return s; }
+  s.current = v1 > v2 ? P1 : P2;
+  s.stage = 'roll';
+  s.log.push(`Startworp ${v1} tegen ${v2}: ${NAAM[s.current]} begint.`);
+  return s;
+}
+
+function roll(s0, d1, d2) {
+  const s = clone(s0);
+  if (s.stage !== 'roll') throw new Error('Nu niet gooien');
+  s.dice = [d1, d2];
+  const isDouble = d1 === d2;
+  const isTricTrac = (d1 === 1 && d2 === 2) || (d1 === 2 && d2 === 1);
+  if (isDouble || isTricTrac) {
+    s.doubleCount++;
+    if (s.doubleCount > 3) {
+      s.log.push(`${NAAM[s.current]} gooit een 4e dubbel: beurt voorbij.`);
+      s.stage = 'move';
+      endTurnOrReroll(s, true);
+      return s;
+    }
+    s.queue = isTricTrac ? [1, 1, 2, 2, 5, 5, 6, 6] : [d1, d1, 7 - d1, 7 - d1];
+    s.sequential = true; s.reroll = true;
+    s.log.push(`${NAAM[s.current]} gooit ${d1}+${d2}${isTricTrac ? ' (Tric Trac!)' : ' (dubbel)'}: ${s.queue.join(', ')}.`);
+  } else {
+    // Laagste worp eerst, daarna de hoogste
+    s.queue = [Math.min(d1, d2), Math.max(d1, d2)];
+    s.sequential = true; s.reroll = false;
+    s.log.push(`${NAAM[s.current]} gooit ${d1}+${d2}.`);
+  }
+  s.stage = 'move';
+  checkStuck(s);
+  return s;
+}
+
+const same = (a, b) => a.from === b.from && a.to === b.to && a.die === b.die;
+
+function play(s0, m) {
+  const s = clone(s0);
+  const legal = legalMoves(s);
+  if (!legal.some((x) => same(x, m))) throw new Error('Ongeldige zet');
+  const p = s.current;
+  const hit = applyRaw(s, p, m);
+  const idx = s.sequential ? 0 : s.queue.indexOf(m.die);
+  s.queue.splice(idx, 1);
+  s.log.push(`${NAAM[p]}: ${plek(m.from)} naar ${plek(m.to)}${hit ? ' (geslagen!)' : ''}`);
+  if (s.off[p] === 15) {
+    s.winner = p; s.stage = 'over'; s.queue = [];
+    s.log.push(`${NAAM[p]} wint!`);
+    return s;
+  }
+  checkStuck(s);
+  return s;
+}
+
+const rollDie = () => 1 + Math.floor(Math.random() * 6);
+
+
+const NAME = { 1: 'Lion Soldier', 2: 'Queen Mari' };
+const C = { g: new THREE.Color('#2bff88'), r: new THREE.Color('#ff2a48'), y: new THREE.Color('#ffc93a') };
+let state = newGame(), history = [], selected = null, selCount = 1;
+
+// ---------- Renderer, scène, gloed ----------
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.85;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#030504');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.3;
+
+const camera = new THREE.PerspectiveCamera(30, 1.6, 0.1, 300);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enablePan = false; controls.enableDamping = true;
+controls.maxPolarAngle = 1.0; controls.minPolarAngle = 0; controls.minDistance = 8; controls.maxDistance = 200;
+// alleen kantelen (tot recht van boven) en zoomen; het bord ronddraaien staat uit
+controls.minAzimuthAngle = 0; controls.maxAzimuthAngle = 0;
+let userCam = false; // true zodra de speler zelf zoomt of kantelt: dan blijft het beeld staan
+controls.addEventListener('start', () => { userCam = true; });
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+// drempel boven 1: alleen de neonlijnen gloeien, niet de achtergrondfoto
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.18, 0.3, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const key = new THREE.DirectionalLight('#fff4e6', 1.0);
+key.position.set(-9, 16, -4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 });
+key.shadow.radius = 5; key.shadow.bias = -0.0004;
+scene.add(key);
+scene.add(new THREE.HemisphereLight('#ffffff', '#1a1a1a', 0.5));
+// groen en rood strijklicht, zoals in de Blender-renders
+const rimG = new THREE.PointLight('#4dff7a', 35, 30, 2); rimG.position.set(-13, 5, 3); scene.add(rimG);
+const rimR = new THREE.PointLight('#ff4a3a', 35, 30, 2); rimR.position.set(13, 5, 3); scene.add(rimR);
+
+// ---------- Achtergrond: de afbeelding van de speler, passend bijgesneden ----------
+const bgImg = new Image();
+const bgCanvas = document.createElement('canvas');
+const bgTex = new THREE.CanvasTexture(bgCanvas); bgTex.colorSpace = THREE.SRGBColorSpace;
+function drawBg() {
+  if (!bgImg.naturalWidth) return;
+  const W = Math.max(2, Math.min(2048, stage.clientWidth)), H = Math.max(2, Math.round(W * stage.clientHeight / Math.max(1, stage.clientWidth)));
+  bgCanvas.width = W; bgCanvas.height = H;
+  const g = bgCanvas.getContext('2d'), s = Math.max(W / bgImg.naturalWidth, H / bgImg.naturalHeight);
+  const w = bgImg.naturalWidth * s, h = bgImg.naturalHeight * s;
+  g.filter = 'blur(2px) brightness(0.72)';
+  g.drawImage(bgImg, (W - w) / 2, (H - h) / 2, w, h);
+  bgTex.needsUpdate = true; scene.background = bgTex;
+}
+// Speelveld: zwart-wit versie van dezelfde achtergrond, onder de punten
+// Het hele bord (speelveld en bakjes) krijgt een omgekeerde zwart-witversie: licht in plaats van donker
+function drawField() {
+  const X0 = LX0, X1 = TRAYX + 2 * TRW + 0.2, w = X1 - X0, d = 2 * FZ;
+  const c = document.createElement('canvas'); c.width = 1400; c.height = Math.round(1400 * d / w);
+  const g = c.getContext('2d'), s = Math.max(c.width / bgImg.naturalWidth, c.height / bgImg.naturalHeight);
+  // marmer: lichte tinten naar wit (helderheid + contrast, zoals bij Niveaus/Curven), daarna een lichte vervaging
+  g.fillStyle = '#e9e9e6'; g.fillRect(0, 0, c.width, c.height);
+  g.filter = 'grayscale(1) invert(1) brightness(1.12) contrast(1.2) blur(3px)';
+  const bw = bgImg.naturalWidth * s * 1.03, bh = bgImg.naturalHeight * s * 1.03;
+  g.drawImage(bgImg, (c.width - bw) / 2, (c.height - bh) / 2, bw, bh);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const mat = new THREE.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const area = (x0, x1, z0, z1, y) => {
+    const geo = new THREE.PlaneGeometry(x1 - x0, z1 - z0), uv = geo.attributes.uv;
+    // vaste projectie van boven: elk stuk toont zijn eigen deel van dezelfde afbeelding
+    for (let i = 0; i < uv.count; i++) { const u = uv.getX(i), v = uv.getY(i); uv.setXY(i, (x0 + u * (x1 - x0) - X0) / w, 1 - (z0 + (1 - v) * (z1 - z0) + FZ) / d); }
+    const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.receiveShadow = true; fieldGroup.add(m);
+  };
+  area(LX0, LX0 + 6 * PW, -FZ, FZ, 0.004);
+  area(RX0, RX0 + 6 * PW, -FZ, FZ, 0.004);
+  for (const p of [1, 2]) for (const k of [0, 1]) { const x = TRAYX + k * (TRW + 0.2), z = trayZ(p); area(x, x + TRW, z - TRL / 2, z + TRL / 2, 0.03); }
+}
+// ---------- Bordstijlen ----------
+// neon: de Blender-render met heldere glazen bodem; marmer: lichte marmerbodem met gouden bar; hout: het eerste klassieke bord
+const BOARD_STYLES = [['neon', 'Neon glas', 'Zoals de Blender-render, met een glazen bodem'], ['marmer', 'Marmer goud', 'Lichte marmerbodem, gouden bar'], ['hout', 'Klassiek hout', 'Het eerste bord: notenhout met rode en zwarte punten']];
+let boardStyle = 'neon';
+try { const b = localStorage.getItem('tt-board'); if (BOARD_STYLES.some(([k]) => k === b)) boardStyle = b; } catch (e) {}
+const fieldGroup = new THREE.Group(), rimNumGroup = new THREE.Group();
+scene.add(fieldGroup, rimNumGroup);
+bgImg.onload = () => { drawBg(); drawField(); }; bgImg.src = 'assets/background.jpg';
+
+// ---------- Maatvoering (gelijk aan het Blender-bord, 1 eenheid = 6 cm) ----------
+const S = 0.06;
+const PW = 1.0, LX0 = -8.0, GAP = 0.95, RX0 = LX0 + 6 * PW + GAP;
+const FZ = 5.6, TIP = 1.05, PR = 0.44, PH = 0.2;
+const TRAYX = RX0 + 6 * PW + 0.45, TRW = 1.0, TRL = 4.7;
+const BARX = LX0 + 6 * PW + GAP / 2;
+const DIE = 0.65;
+function colIdx(pt) { return 11 - (pt <= 12 ? pt - 1 : 24 - pt); }
+function ptX(pt) { const i = colIdx(pt); return i < 6 ? LX0 + i * PW + PW / 2 : RX0 + (i - 6) * PW + PW / 2; }
+const isBottom = (pt) => pt <= 12;
+function neon(col, i = 2.4) { return new THREE.MeshStandardMaterial({ color: '#000', emissive: col, emissiveIntensity: i, roughness: 0.4 }); }
+function bar3(w, h, d, mat, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); scene.add(m); return m; }
+function neonRect(x0, x1, z0, z1, mat, y = 0.25, t = 0.035) {
+  return [bar3(x1 - x0, t, t, mat, (x0 + x1) / 2, y, z0), bar3(x1 - x0, t, t, mat, (x0 + x1) / 2, y, z1),
+          bar3(t, t, z1 - z0, mat, x0, y, (z0 + z1) / 2), bar3(t, t, z1 - z0, mat, x1, y, (z0 + z1) / 2)];
+}
+
+// ---------- Blender-model laden ----------
+let MODEL = null;
+const loadEl = document.getElementById('load');
+// Het model staat als glTF-tekst met de data erin. De pagina mag geen data:-adressen ophalen,
+// dus de data wordt hier zelf uitgepakt en als GLB in het geheugen aan de loader gegeven.
+function loadFail(err) {
+  console.error(err);
+  if (loadEl) loadEl.textContent = 'Het bord kon niet laden. Ververs de pagina.';
+  const go = document.getElementById('goBtn'); go.disabled = true; go.textContent = 'Bord kon niet laden, ververs de pagina';
+}
+async function loadModel() {
+  const res = await fetch('assets/trictrac_set.gltf.json');
+  if (!res.ok) throw new Error('model ' + res.status);
+  const total = 2214845, reader = res.body.getReader(), parts = []; let got = 0;
+  for (;;) { const { done, value } = await reader.read(); if (done) break; parts.push(value); got += value.length;
+    if (loadEl) loadEl.textContent = `Bord wordt geladen... ${Math.min(99, Math.round(got / total * 100))}%`; }
+  const json = JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  const uri = json.buffers[0].uri; delete json.buffers[0].uri;
+  const b64 = atob(uri.slice(uri.indexOf(',') + 1)), bin = new Uint8Array(b64.length);
+  for (let i = 0; i < b64.length; i++) bin[i] = b64.charCodeAt(i);
+  const pad4 = (n) => (n + 3) & ~3;
+  const js = new TextEncoder().encode(JSON.stringify(json)), jl = pad4(js.length), bl = pad4(bin.length);
+  const glb = new Uint8Array(12 + 8 + jl + 8 + bl), dv = new DataView(glb.buffer);
+  dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, glb.length, true);
+  dv.setUint32(12, jl, true); dv.setUint32(16, 0x4E4F534A, true); glb.fill(0x20, 20, 20 + jl); glb.set(js, 20);
+  dv.setUint32(20 + jl, bl, true); dv.setUint32(24 + jl, 0x004E4942, true); glb.set(bin, 28 + jl);
+  // Laat de loader plaatjes via <img> laden (blob:-plaatjes mogen), niet via fetch (mag hier niet)
+  const cib = window.createImageBitmap;
+  try { window.createImageBitmap = undefined; new GLTFLoader().parse(glb.buffer, '', onModel, loadFail); }
+  finally { window.createImageBitmap = cib; }
+}
+loadModel().catch(loadFail);
+function onModel(g) {
+  MODEL = g.scene;
+  const board = MODEL.getObjectByName('Board');
+  board.scale.setScalar(1 / S);
+  board.traverse((o) => { if (o.isMesh) { o.receiveShadow = true; o.castShadow = /Rim|Bar|Tray_(Middle|Edge|Divider)/.test(o.name); } });
+  // originele Blender-waarden van het bord bewaren, zodat elke bordstijl daar opnieuw vanuit begint
+  board.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) if (!boardMats.has(mt)) boardMats.set(mt, {
+    color: mt.color.getHex(), em: mt.emissive ? mt.emissive.getHex() : 0, ei: mt.emissiveIntensity, op: mt.opacity, transparent: mt.transparent, tr: mt.transmission, rough: mt.roughness,
+    metal: mt.metalness, depthWrite: mt.depthWrite, spec: mt.specularIntensity, cc: mt.clearcoat }); });
+  // Blender rendert met AgX, hier ACES + bloom: neon en glas iets terugschroeven zodat het niet overstraalt
+  const tune = { Point_Line_White_Neon: { ei: 0.8 }, Point_Fill_White_Frost: { ei: 0, color: '#f4f4f0', op: 0.88 }, Numbers_Soft_White: { ei: 0, color: '#141414' },
+    Board_Glass_Frosted: { tr: 0, color: '#0d0f0e', rough: 0.25 }, Bar_Glass_Smoke: { tr: 0, color: '#e0a640', metal: 1, rough: 0.5 }, Tray_Glass_Smoke: { tr: 0, color: '#0b0c0b' } };
+  MODEL.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) { const t = tune[mt.name]; if (!t) continue;
+    if (t.ei != null) mt.emissiveIntensity = t.ei; if (t.tr != null && 'transmission' in mt) mt.transmission = t.tr;
+    if (t.color) mt.color.set(t.color); if (t.rough != null) mt.roughness = t.rough; if (t.metal != null) mt.metalness = t.metal; if (t.op != null) mt.opacity = t.op; mt.needsUpdate = true; } });
+  // Mat en neutraal: geen spiegelende glans op bord, schijven en dobbelstenen
+  MODEL.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) {
+    const metal = mt.metalness > 0.5;
+    mt.roughness = Math.max(mt.roughness ?? 0.5, metal ? 0.6 : 0.78);
+    mt.envMapIntensity = metal ? 0.3 : 0.12;
+    if ('transmission' in mt) mt.transmission = Math.min(mt.transmission, 0.2);
+    if ('clearcoat' in mt) mt.clearcoat = 0;
+    if ('specularIntensity' in mt && !metal) mt.specularIntensity = 0.2;
+    mt.needsUpdate = true; } });
+  scene.add(board); BOARD = board;
+  numbersOnRim();
+  buildDice();
+  applyBoardStyle(boardStyle);
+  loadEl?.remove();
+  const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = 'Start spel';
+  if (pendingStart) startGame();
+}
+
+// Puntnummers op de gouden boven- en onderrand, donker op goud
+function numbersOnRim() {
+  const tex = (txt) => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d');
+    g.font = '800 70px Rubik, system-ui, sans-serif'; g.fillStyle = '#1b1406'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 64, 52);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+  document.fonts.ready.then(() => { for (let pt = 1; pt <= 24; pt++) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.3), new THREE.MeshBasicMaterial({ map: tex(String(pt)), transparent: true, depthWrite: false }));
+    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.215, isBottom(pt) ? FZ + 0.15 : -FZ - 0.15); rimNumGroup.add(m);
+  } });
+}
+
+// ---------- Bordstijl toepassen ----------
+const boardMats = new Map();
+let BOARD = null, WOOD = null;
+const woodSun = new THREE.DirectionalLight('#fff1dc', 1.5); woodSun.position.set(-6, 16, 7); woodSun.visible = false; scene.add(woodSun);
+function applyBoardStyle(s) {
+  boardStyle = s;
+  try { localStorage.setItem('tt-board', s); } catch (e) {}
+  if (!BOARD) return;
+  const hout = s === 'hout', neonS = s === 'neon';
+  // vanuit de originele Blender-waarden opnieuw beginnen
+  for (const [mt, o] of boardMats) {
+    mt.color.setHex(o.color); if (mt.emissive) mt.emissive.setHex(o.em); mt.emissiveIntensity = o.ei; mt.opacity = o.op; mt.transparent = o.transparent; mt.roughness = o.rough; mt.metalness = o.metal; mt.depthWrite = o.depthWrite;
+    if ('transmission' in mt) mt.transmission = o.tr; if ('specularIntensity' in mt) mt.specularIntensity = o.spec; if ('clearcoat' in mt) mt.clearcoat = 0;
+    const metal = mt.metalness > 0.5, n = mt.name;
+    if (neonS) {
+      // de Blender-render: gloeiende witte neonlijnen, berijpte punten, donkere bar, cijfers in het midden, heldere glazen bodem
+      mt.roughness = Math.max(mt.roughness, metal ? 0.45 : 0.6); mt.envMapIntensity = metal ? 0.35 : 0.15;
+      if ('transmission' in mt) mt.transmission = 0; if ('specularIntensity' in mt && !metal) mt.specularIntensity = 0.25;
+      // zoals in de render: felle witte neonranden, berijpt witte punten, zwarte punten met zilveren rand, donker rookglas voor bar en middenstuk
+      if (n === 'Point_Line_White_Neon') mt.emissiveIntensity = 3.2;
+      if (n === 'Point_Line_Black_Silver') { mt.roughness = 0.35; mt.envMapIntensity = 0.5; }
+      if (n === 'Point_Fill_White_Frost') { mt.emissiveIntensity = 1; mt.emissive.setRGB(0.2, 0.2, 0.2); mt.color.set('#c4c6c2'); mt.transparent = true; mt.opacity = 0.72; mt.roughness = 0.8; }
+      if (n === 'Point_Fill_Black_Gloss') { mt.color.set('#0a0a0b'); mt.roughness = 0.75; mt.envMapIntensity = 0.08; }
+      if (n === 'Bar_Glass_Smoke') { mt.color.set('#252827'); mt.transparent = true; mt.opacity = 0.88; mt.roughness = 0.6; mt.envMapIntensity = 0.1; }
+      if (n === 'Gold_Rim') { mt.roughness = 0.38; mt.envMapIntensity = 0.45; }
+      if (n === 'Board_Glass_Frosted' || n === 'Tray_Glass_Smoke') {
+        mt.transparent = true; mt.opacity = n === 'Board_Glass_Frosted' ? 0.05 : 0.1; mt.color.set('#8a918d');
+        mt.depthWrite = false; mt.roughness = 0.7; mt.envMapIntensity = 0.04; if ('specularIntensity' in mt) mt.specularIntensity = 0.05; }
+    } else {
+      // marmer goud (ook basis als het bord verborgen is)
+      const t = { Point_Line_White_Neon: { ei: 0.8 }, Point_Fill_White_Frost: { ei: 0, color: '#f4f4f0', op: 0.88 }, Numbers_Soft_White: { ei: 0, color: '#141414' },
+        Board_Glass_Frosted: { color: '#0d0f0e', rough: 0.25 }, Bar_Glass_Smoke: { color: '#e0a640', metal: 1, rough: 0.5 }, Tray_Glass_Smoke: { color: '#0b0c0b' } }[n];
+      if ('transmission' in mt) mt.transmission = 0;
+      if (t) { if (t.ei != null) mt.emissiveIntensity = t.ei; if (t.color) mt.color.set(t.color); if (t.rough != null) mt.roughness = t.rough; if (t.metal != null) mt.metalness = t.metal; if (t.op != null) mt.opacity = t.op; }
+      const m2 = mt.metalness > 0.5;
+      mt.roughness = Math.max(mt.roughness, m2 ? 0.6 : 0.78); mt.envMapIntensity = m2 ? 0.3 : 0.12;
+      if ('specularIntensity' in mt && !m2) mt.specularIntensity = 0.2;
+    }
+    mt.needsUpdate = true;
+  }
+  BOARD.visible = !hout;
+  BOARD.traverse((o) => { if (o.isMesh && /^Board_Base/.test(o.name)) o.visible = !neonS; });
+  const nums = BOARD.getObjectByName('Point_Numbers'); if (nums) nums.visible = false;
+  fieldGroup.visible = s === 'marmer'; rimNumGroup.visible = !hout;
+  bloom.strength = neonS ? 0.32 : 0.18;
+  if (hout && !WOOD) WOOD = buildWood();
+  if (WOOD) WOOD.visible = hout;
+  woodSun.visible = hout; rimG.visible = rimR.visible = !hout;
+  key.intensity = hout ? 0.7 : 1.0;
+  if (typeof started !== 'undefined' && started) rebuildFromState();
+}
+
+// Het eerste klassieke 3D-bord: notenhouten koffer, eiken velden, rode en ebben punten, vilten bakjes
+function buildWood() {
+  const G = new THREE.Group(); scene.add(G);
+  const rnd = (seed) => { let v = seed; return () => (v = (v * 16807) % 2147483647) / 2147483647; };
+  const woodTex = (base, dark, light, seed, o = {}) => {
+    const W = 1024, c = document.createElement('canvas'); c.width = c.height = W;
+    const g = c.getContext('2d'), r = rnd(seed); g.fillStyle = base; g.fillRect(0, 0, W, W);
+    for (let i = 0; i < (o.lines || 140); i++) {
+      const x = r() * W; g.strokeStyle = r() < 0.55 ? dark : light; g.globalAlpha = 0.05 + r() * (o.alpha || 0.22); g.lineWidth = 0.6 + r() * 3.5; g.beginPath();
+      const amp = 2 + r() * (o.wave || 10), fr = 0.002 + r() * 0.006, ph = r() * 6;
+      for (let y = 0; y <= W; y += 8) { const xx = x + Math.sin(y * fr + ph) * amp + Math.sin(y * fr * 3.1 + ph) * amp * 0.3; y === 0 ? g.moveTo(xx, y) : g.lineTo(xx, y); }
+      g.stroke();
+    }
+    g.globalAlpha = 0.12; for (let i = 0; i < 2600; i++) { g.fillStyle = dark; g.fillRect(r() * W, r() * W, 1, 3 + r() * 7); } g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  };
+  const wm = (map, rep, rough = 0.6) => { const m = map.clone(); m.needsUpdate = true; m.repeat.set(rep[0], rep[1]); return new THREE.MeshStandardMaterial({ map: m, roughness: rough, envMapIntensity: 0.4 }); };
+  const tWal = woodTex('#5b3a23', '#2e1a0e', '#7a5233', 7, { lines: 220, wave: 14 }), tOak = woodTex('#cfb085', '#9c7a4c', '#e6cfa6', 11, { lines: 170, alpha: 0.18 });
+  const tRed = woodTex('#741210', '#360605', '#9a2a22', 23, { lines: 160, alpha: 0.3 }), tEb = woodTex('#1b1715', '#050404', '#3a332e', 31, { lines: 120, alpha: 0.35 });
+  const tTab = woodTex('#24170f', '#0e0804', '#3a271a', 41, { lines: 120 });
+  const add = (m) => { m.castShadow = m.receiveShadow = true; G.add(m); return m; };
+  const box = (w, h, d, mat, x, y, z, r = 0.06) => { const m = add(new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), mat)); m.position.set(x, y, z); return m; };
+  const table = add(new THREE.Mesh(new THREE.PlaneGeometry(80, 60), wm(tTab, [6, 6], 0.75))); table.rotation.x = -Math.PI / 2; table.position.y = -0.36; table.castShadow = false;
+  const wA = wm(tWal, [1, 1], 0.5), wB = wm(tWal, [1, 1], 0.5); wB.map.rotation = Math.PI / 2;
+  for (const [a, b] of [[LX0 - 0.45, LX0 + 6 * PW + 0.42], [RX0 - 0.42, TRAYX + 2 * TRW + 0.65]]) {
+    const cx = (a + b) / 2, w = b - a;
+    box(w, 0.3, 2 * FZ + 0.9, wA, cx, -0.2, 0, 0.12);
+    box(w, 0.32, 0.45, wB, cx, 0.08, -FZ - 0.225, 0.08); box(w, 0.32, 0.45, wB, cx, 0.08, FZ + 0.225, 0.08);
+    box(0.45, 0.32, 2 * FZ + 0.9, wA, a + 0.225, 0.08, 0, 0.08); box(0.45, 0.32, 2 * FZ + 0.9, wA, b - 0.225, 0.08, 0, 0.08);
+  }
+  const tb0 = RX0 + 6 * PW;
+  box(TRAYX - tb0, 0.2, 2 * FZ, wA, (tb0 + TRAYX) / 2, 0.02, 0, 0.03);
+  box(0.2, 0.2, 2 * FZ, wA, TRAYX + TRW + 0.1, 0.02, 0, 0.03);
+  box(2 * TRW + 0.2, 0.2, 2 * (FZ - TRL), wA, TRAYX + TRW + 0.1, 0.02, 0, 0.03);
+  const oak = wm(tOak, [0.7, 1], 0.55);
+  for (const x0 of [LX0, RX0]) { const f = add(new THREE.Mesh(new THREE.BoxGeometry(6 * PW, 0.1, 2 * FZ), oak)); f.position.set(x0 + 3 * PW, -0.05, 0); }
+  box(GAP - 0.74, 0.12, 2 * FZ + 0.9, new THREE.MeshStandardMaterial({ color: '#0d0907', roughness: 0.8 }), BARX, -0.1, 0, 0.02);
+  const red = wm(tRed, [0.5, 1], 0.5), eb = wm(tEb, [0.5, 1], 0.45);
+  const tri = (() => { const sh = new THREE.Shape(); sh.moveTo(-PW / 2, 0); sh.lineTo(PW / 2, 0); sh.lineTo(0, FZ - TIP); sh.closePath(); const g = new THREE.ShapeGeometry(sh); g.rotateX(-Math.PI / 2); return g; })();
+  for (let pt = 1; pt <= 24; pt++) { const bot = isBottom(pt), m = add(new THREE.Mesh(tri, pt % 2 ? red : eb)); m.castShadow = false; m.position.set(ptX(pt), 0.003, bot ? FZ : -FZ); m.rotation.y = bot ? 0 : Math.PI; }
+  const felt = new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: 0.95 });
+  for (const p of [1, 2]) for (const k of [0, 1]) { const m = add(new THREE.Mesh(new THREE.BoxGeometry(TRW, 0.04, TRL), felt)); m.position.set(TRAYX + TRW / 2 + k * (TRW + 0.2), -0.02, trayZ(p)); }
+  document.fonts.ready.then(() => { for (let pt = 1; pt <= 24; pt++) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d');
+    g.font = '500 40px Rubik, sans-serif'; g.fillStyle = 'rgba(232,206,160,.9)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(pt), 64, 34);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.35), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+    m.userData.label = true; m.rotation.set(-Math.PI / 2, 0, isPortrait ? Math.PI / 2 : 0); m.position.set(ptX(pt), 0.245, isBottom(pt) ? FZ + 0.23 : -FZ - 0.23); G.add(m);
+  } });
+  return G;
+}
+
+// Markering van punten waar je heen mag (over het Blender-bord heen)
+const L = FZ - TIP;
+const fillGeo = (() => { const s = new THREE.Shape(); s.moveTo(-PW / 2 + 0.06, 0); s.lineTo(PW / 2 - 0.06, 0); s.lineTo(0, L); s.closePath(); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; })();
+const glowGeo = (() => { const s = new THREE.Shape(); s.moveTo(-PW / 2 - 0.08, 0); s.lineTo(PW / 2 + 0.08, 0); s.lineTo(0, L + 0.45); s.closePath(); const g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); return g; })();
+const pointFill = {}, pickables = [];
+for (let pt = 1; pt <= 24; pt++) {
+  const x = ptX(pt), bot = isBottom(pt);
+  // lightsaber: witte, felle kern met een gele gloed eromheen (waarden boven 1 laten de bloom oplichten)
+  const fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 2.5, 2.1), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+  const gm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.9, 1.35, 0.25), transparent: true, opacity: 0, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending });
+  const f = new THREE.Mesh(fillGeo, fm); f.position.set(x, 0.03, bot ? FZ : -FZ); f.rotation.y = bot ? 0 : Math.PI; scene.add(f);
+  const gl = new THREE.Mesh(glowGeo, gm); gl.position.set(x, 0.025, bot ? FZ + 0.12 : -FZ - 0.12); gl.rotation.y = f.rotation.y; scene.add(gl);
+  pointFill[pt] = { fm, gm, on: false };
+  const pick = new THREE.Mesh(new THREE.PlaneGeometry(PW, FZ), new THREE.MeshBasicMaterial({ visible: false }));
+  pick.rotation.x = -Math.PI / 2; pick.position.set(x, 0.3, bot ? FZ / 2 : -FZ / 2);
+  pick.userData = { kind: 'point', pt }; scene.add(pick); pickables.push(pick);
+}
+
+// Bakjes: neonrand verschijnt alleen als er iets te doen is
+const trayZ = (p) => (p === 2 ? -FZ + TRL / 2 : FZ - TRL / 2);
+const trayEdge = {};
+for (const p of [1, 2]) for (const k of ['reserve', 'off']) {
+  const x = TRAYX + TRW / 2 + (k === 'off' ? TRW + 0.2 : 0), z = trayZ(p);
+  const em = neon(C.y, 1.6);
+  trayEdge[p + k] = neonRect(x - TRW / 2 + 0.03, x + TRW / 2 - 0.03, z - TRL / 2 + 0.03, z + TRL / 2 - 0.03, em, 0.06, 0.04);
+  trayEdge[p + k].forEach((m) => (m.visible = false));
+  const pick = new THREE.Mesh(new THREE.PlaneGeometry(TRW, TRL), new THREE.MeshBasicMaterial({ visible: false }));
+  pick.rotation.x = -Math.PI / 2; pick.position.set(x, 0.3, z); pick.userData = { kind: k, p }; scene.add(pick); pickables.push(pick);
+}
+for (const p of [1, 2]) {
+  const pick = new THREE.Mesh(new THREE.PlaneGeometry(GAP, FZ), new THREE.MeshBasicMaterial({ visible: false }));
+  pick.rotation.x = -Math.PI / 2; pick.position.set(BARX, 0.4, p === 1 ? FZ / 2 : -FZ / 2);
+  pick.userData = { kind: 'bar', p }; scene.add(pick); pickables.push(pick);
+}
+
+// ---------- Schijven uit Blender, met het gekozen embleem ----------
+const EMB = { lion: 'Lion', leaf: 'Leaf' };
+let choice = { 1: 'lion', 2: 'leaf' };
+try { const c = JSON.parse(localStorage.getItem('tt-emblem') || 'null'); if (c && EMB[c[1]] && EMB[c[2]]) choice = c; } catch (e) {}
+const ringMat = neon(C.y, 2);
+const meshes = { 1: [], 2: [] };
+function buildPieces() {
+  for (const p of [1, 2]) {
+    for (const m of meshes[p]) scene.remove(m);
+    meshes[p] = [];
+    const src = MODEL.getObjectByName(`Checker_${p === 1 ? 'White' : 'Black'}_${EMB[choice[p]]}`);
+    for (let i = 0; i < 15; i++) {
+      const m = new THREE.Group();
+      const body = src.clone(); body.position.set(0, 0, 0); body.rotation.set(0, 0, 0); body.scale.setScalar(1 / S);
+      body.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      m.add(body);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(PR + 0.03, 0.025, 8, 48), ringMat);
+      ring.rotation.x = Math.PI / 2; ring.position.y = PH / 2; ring.visible = false; m.add(ring);
+      body.rotation.y = isPortrait ? Math.PI / 2 : 0; m.userData = { ring, body, target: new THREE.Vector3(), quat: new THREE.Quaternion() };
+      scene.add(m); meshes[p].push(m);
+    }
+  }
+}
+const QFLAT = new THREE.Quaternion();
+const QEDGE = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+function slot(p, loc, k) {
+  if (typeof loc === 'number') {
+    const bot = isBottom(loc), dir = bot ? -1 : 1, layer = Math.floor(k / 5), j = k % 5;
+    return { pos: new THREE.Vector3(ptX(loc), 0.02 + layer * PH, (bot ? FZ : -FZ) + dir * (PR + 0.02 + j * (2 * PR + 0.02) + layer * 0.12)), q: QFLAT };
+  }
+  if (loc === 'bar') return { pos: new THREE.Vector3(BARX, boardStyle === 'hout' ? -0.03 : 0.14, p === 1 ? 0.8 + k * (2 * PR + 0.04) : -0.8 - k * (2 * PR + 0.04)), q: QFLAT };
+  const x = TRAYX + TRW / 2 + (loc === 'off' ? TRW + 0.2 : 0), start = p === 2 ? -FZ + 0.12 : FZ - 0.12, dz = p === 2 ? 1 : -1;
+  return { pos: new THREE.Vector3(x, PR + 0.01, start + dz * (PH / 2 + k * (PH + 0.06))), q: QEDGE };
+}
+let locs = {};
+const lk = (p, loc) => p + ':' + loc;
+function rebuildFromState() {
+  locs = {};
+  for (const p of [1, 2]) {
+    const pool = [...meshes[p]];
+    const put = (loc, n) => { const a = (locs[lk(p, loc)] = []); for (let i = 0; i < n; i++) a.push(pool.pop()); };
+    put('reserve', state.reserve[p]); put('bar', state.bar[p]); put('off', state.off[p]);
+    for (let pt = 1; pt <= 24; pt++) if (state.board[pt].owner === p) put(pt, state.board[pt].count);
+  }
+  for (const k in locs) {
+    const [ps, l] = k.split(':'); const loc = /^\d+$/.test(l) ? +l : l;
+    locs[k].forEach((m, i) => { const s = slot(+ps, loc, i); m.userData.target.copy(s.pos); m.userData.quat.copy(s.q); m.position.copy(s.pos); m.quaternion.copy(s.q); m.userData.anim = null; });
+  }
+}
+function moveMesh(p, from, to) {
+  const m = locs[lk(p, from)].pop(); (locs[lk(p, to)] ||= []).push(m);
+  const s = slot(p, to, locs[lk(p, to)].length - 1);
+  m.userData.anim = { t: 0, from: m.position.clone(), qf: m.quaternion.clone(), to: s.pos.clone(), qt: s.q.clone(), dur: 0.55 };
+  m.userData.target.copy(s.pos); m.userData.quat.copy(s.q);
+}
+
+// ---------- Dobbelstenen uit Blender: speler 1 wit met zwarte ogen, speler 2 zwart met witte ogen ----------
+// Vlakken (zoals in Blender geexporteerd): +Y=1, -Y=6, +X=3, -X=4, +Z=2, -Z=5
+const dice = [];
+function buildDice() {
+  for (let i = 0; i < 2; i++) {
+    const d = new THREE.Group(); d.visible = false;
+    for (const [k, name] of [['w', 'Die_White'], ['b', 'Die_Black']]) {
+      const m = MODEL.getObjectByName(name).clone();
+      m.position.set(0, -DIE / 2, 0); m.rotation.set(0, 0, 0); m.scale.setScalar(1 / S);
+      m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      d.add(m); d.userData[k] = m;
+    }
+    scene.add(d); dice.push(d);
+  }
+}
+function dieColor(d, p) { d.userData.w.visible = p === 1; d.userData.b.visible = p !== 1; }
+const UP = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 3: [0, 0, Math.PI / 2], 4: [0, 0, -Math.PI / 2], 2: [-Math.PI / 2, 0, 0], 5: [Math.PI / 2, 0, 0] };
+function throwOne(d, v, end, fromX) {
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.7);
+  const qt = yaw.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[v])));
+  d.visible = true;
+  d.userData.anim = { t: 0, dur: 1.0, from: new THREE.Vector3(fromX, 2.4, end.z + 3.2), to: end, spin: new THREE.Vector3(Math.random() * 14 + 10, Math.random() * 8, Math.random() * 12 + 6), qt };
+}
+// Gewone worp: de eigen stenen van de speler op de rechterhelft. Startworp: elke speler een eigen steen op eigen helft.
+function throwDice(a, b, p) {
+  dieColor(dice[0], p); dieColor(dice[1], p);
+  throwOne(dice[0], a, new THREE.Vector3(RX0 + 2.3, DIE / 2 + 0.01, 0.15), RX0 + 5);
+  throwOne(dice[1], b, new THREE.Vector3(RX0 + 3.7, DIE / 2 + 0.01, -0.15), RX0 + 5.6);
+}
+function throwRollOff(a, b) {
+  dieColor(dice[0], 1); dieColor(dice[1], 2);
+  throwOne(dice[0], a, new THREE.Vector3(LX0 + 3, DIE / 2 + 0.01, 0), LX0 + 1);
+  throwOne(dice[1], b, new THREE.Vector3(RX0 + 3, DIE / 2 + 0.01, 0), RX0 + 5);
+}
+
+// ---------- Spel-interactie ----------
+// Eerste worp van elke speler: tot 3 keer gooien. Bij worp 1 en 2 kies je: lopen of opnieuw. Worp 3 moet je lopen.
+let firstDone = { 1: false, 2: false }, tries = { 1: 0, 2: 0 }, choosing = 0, preRoll = null;
+let started = false, pendingStart = false;
+function legalNow() { return started && !choosing ? legalMoves(state) : []; }
+function canDouble(m) {
+  if (!(state.sequential && state.queue.length >= 2 && state.queue[0] === state.queue[1])) return false;
+  const s2 = play(state, m);
+  return s2.stage === 'move' && s2.current === state.current && legalMoves(s2).some((x) => x.from === m.from && x.to === m.to);
+}
+function refresh() {
+  const legal = legalNow(), sources = new Set(legal.map((m) => m.from));
+  const targets = new Set(selected === null ? [] : legal.filter((m) => m.from === selected && (selCount === 1 || canDouble(m))).map((m) => m.to));
+  for (let pt = 1; pt <= 24; pt++) pointFill[pt].on = targets.has(pt);
+  for (const p of [1, 2]) {
+    const offOn = targets.has('off') && state.current === p, resOn = sources.has('reserve') && state.current === p;
+    trayEdge[p + 'off'].forEach((m) => (m.visible = offOn));
+    trayEdge[p + 'reserve'].forEach((m) => (m.visible = resOn));
+  }
+  for (const p of [1, 2]) for (const m of meshes[p]) { m.userData.ring.visible = false; m.userData.lift = 0; }
+  if (state.stage === 'move') {
+    const p = state.current;
+    for (const src of sources) {
+      const arr = locs[lk(p, src)] || [], n = selected === src ? selCount : 1;
+      for (let i = 0; i < n && i < arr.length; i++) {
+        const m = arr[arr.length - 1 - i]; m.userData.ring.visible = true;
+        if (selected === src) m.userData.lift = 0.35 + i * 0.05;
+      }
+    }
+  }
+  renderHud();
+}
+
+const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+function dieHtml(v, cls = '') {
+  if (!v) return `<div class="die empty"></div>`;
+  let s = ''; for (let i = 0; i < 9; i++) s += DOTS[v].includes(i) ? '<i></i>' : '<span></span>';
+  return `<div class="die ${cls}" aria-label="${v}">${s}</div>`;
+}
+let lastThrower = 0;
+function renderHud() {
+  for (const p of [1, 2]) {
+    document.getElementById('card' + p).classList.toggle('active', state.current === p && state.stage !== 'over');
+    document.getElementById('off' + p).textContent = state.off[p];
+    let st = state.current === p ? 'Aan de beurt' : 'Wacht';
+    if (state.stage === 'rolloff') st = state.rolloff[p] ? `Startworp: ${state.rolloff[p]}` : 'Startworp';
+    if (state.stage === 'over') st = state.winner === p ? 'Winnaar!' : 'Verloren';
+    document.getElementById('st' + p).textContent = `${st} · ${['', 'inbrengen', 'lopen', 'uitspelen'][playerPhase(state, p)]}`;
+    document.getElementById('m' + p).innerHTML = Array.from({ length: 15 }, (_, i) => `<i class="${i < state.off[p] ? 'on' : ''}"></i>`).join('');
+    document.getElementById('ro' + p).innerHTML = state.rolloff[p] && (state.stage === 'rolloff' || lastWasRollOff) ? dieHtml(state.rolloff[p], 'p' + p) : '';
+  }
+  document.getElementById('raceA').style.width = (state.off[1] / 15) * 50 + '%';
+  document.getElementById('raceB').style.width = (state.off[2] / 15) * 50 + '%';
+  document.getElementById('phase').textContent = state.stage === 'rolloff' ? 'Startworp: elke speler gooit een steen, hoogste begint' : state.stage === 'over' ? `${NAME[state.winner]} wint!` : `Uitgespeeld: ${state.off[1]} tegen ${state.off[2]}`;
+  const show = state.stage !== 'rolloff' && !lastWasRollOff && state.dice[0];
+  const dc = lastThrower ? 'p' + lastThrower : '';
+  document.getElementById('dice').innerHTML = show ? dieHtml(state.dice[0], dc) + dieHtml(state.dice[1], dc) : dieHtml(0) + dieHtml(0);
+  document.getElementById('queue').innerHTML = state.stage === 'move' ? state.queue.map((v, i) => `<span class="chip${i === 0 ? ' next' : ''}">${v}</span>`).join('') : '';
+  document.getElementById('dbl').textContent = state.doubleCount ? `dubbel ${state.doubleCount}/3` : '';
+  const rb = document.getElementById('rollBtn');
+  rb.disabled = !started || !!choosing || !(state.stage === 'roll' || state.stage === 'rolloff');
+  rb.textContent = state.stage === 'rolloff' ? 'Startworp' : 'Gooien';
+  document.getElementById('undoBtn').disabled = history.length === 0;
+}
+let msgT;
+function flash(text, ms = 1600) {
+  const m = document.getElementById('msg'); m.textContent = text; m.classList.add('show');
+  clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('show'), ms);
+}
+let lastWasRollOff = false;
+function autoSelect() { selected = null; selCount = 1; const s = [...new Set(legalNow().map((x) => x.from))]; if (s.length === 1) selected = s[0]; }
+function afterLog(n) {
+  const f = state.log.slice(n);
+  if (state.stage === 'over') flash(`${NAME[state.winner]} wint!`, 4000);
+  else if (f.some((l) => l.includes('geslagen'))) flash('Geslagen!');
+  else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash('Beurt voorbij');
+  else if (f.some((l) => l.includes('Tric Trac'))) flash('Tric Trac!');
+}
+function doMove(m) {
+  const before = state, p = before.current;
+  state = play(state, m);
+  if (state.bar[3 - p] > before.bar[3 - p]) moveMesh(3 - p, m.to, 'bar');
+  moveMesh(p, m.from, m.to);
+}
+function playMove(m) {
+  const n = state.log.length;
+  history.push(state); doMove(m);
+  if (selCount === 2 && state.stage === 'move') doMove(m);
+  if (state.stage !== 'move') history = [];
+  autoSelect(); afterLog(n); refresh();
+}
+function clickSource(src) {
+  if (state.stage !== 'move' || !legalNow().some((m) => m.from === src)) return;
+  if (selected !== src) { selected = src; selCount = 1; }
+  else if (selCount === 1 && legalNow().some((m) => m.from === src && canDouble(m))) selCount = 2;
+  else { selected = null; selCount = 1; }
+  refresh();
+}
+function onPick(ud) {
+  if (!started || state.stage !== 'move') return;
+  if (ud.kind === 'point') {
+    if (selected !== null) { const m = legalNow().find((x) => x.from === selected && x.to === ud.pt && (selCount === 1 || canDouble(x))); if (m) return playMove(m); }
+    return clickSource(ud.pt);
+  }
+  if (ud.p !== state.current) return;
+  if (ud.kind === 'off') { const m = legalNow().find((x) => x.from === selected && x.to === 'off' && (selCount === 1 || canDouble(x))); if (m) playMove(m); return; }
+  clickSource(ud.kind);
+}
+let busy = false;
+document.getElementById('rollBtn').addEventListener('click', () => {
+  if (busy || !started) return;
+  const n = state.log.length;
+  if (state.stage === 'rolloff') {
+    const a = rollDie(), b = rollDie();
+    state = rollOff(state, a, b); throwRollOff(a, b); lastWasRollOff = true;
+    busy = true; renderHud();
+    setTimeout(() => {
+      busy = false;
+      if (a === b) flash(`Allebei ${a}: nog een keer`, 2000);
+      else flash(`${NAME[state.current]} gooit ${Math.max(a, b)} en begint!`, 2400);
+      refresh();
+    }, 1100);
+    return;
+  }
+  if (state.stage === 'roll') {
+    const a = rollDie(), b = rollDie(), p = state.current;
+    preRoll = state;
+    state = roll(state, a, b); history = []; throwDice(a, b, p); lastWasRollOff = false; lastThrower = p;
+    busy = true; renderHud();
+    setTimeout(() => {
+      busy = false;
+      if (!firstDone[p]) {
+        tries[p]++;
+        if (tries[p] < 3) { choosing = p; showAsk(p); refresh(); return; }
+        firstDone[p] = true; flash('3e worp: deze moet je lopen', 2000);
+      }
+      autoSelect(); afterLog(n); refresh();
+    }, 1050);
+  }
+});
+document.getElementById('undoBtn').addEventListener('click', () => { if (history.length) { state = history.pop(); rebuildFromState(); autoSelect(); refresh(); } });
+const askEl = document.getElementById('ask');
+function showAsk(p) {
+  document.getElementById('askText').textContent = `${NAME[p]}, eerste worp ${tries[p]} van 3 (${state.dice[0]} en ${state.dice[1]}): wil je deze lopen?`;
+  askEl.hidden = false; document.getElementById('askYes').focus();
+}
+document.getElementById('askYes').addEventListener('click', () => {
+  const p = choosing; if (!p) return; firstDone[p] = true; choosing = 0; askEl.hidden = true;
+  const n = Math.max(0, state.log.length - 3); autoSelect(); afterLog(n); refresh();
+});
+document.getElementById('askNo').addEventListener('click', () => {
+  if (!choosing) return; choosing = 0; askEl.hidden = true;
+  state = preRoll; dice.forEach((d) => (d.visible = false)); autoSelect(); refresh();
+  flash('Gooi opnieuw', 1200);
+});
+function resetGame() { firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
+document.getElementById('newBtn').addEventListener('click', () => { openPicker(true); });
+document.getElementById('embBtn').addEventListener('click', () => { openPicker(false); });
+document.getElementById('camBtn').addEventListener('click', () => fitCamera(true));
+// Opgeven: de speler die aan de beurt is geeft op, de ander wint
+const resignAsk = document.getElementById('resignAsk');
+document.getElementById('resignBtn').addEventListener('click', () => {
+  if (!started || state.stage === 'over') return;
+  const p = state.current || 1;
+  document.getElementById('resignText').textContent = `${NAME[p]}, wil je opgeven? ${NAME[3 - p]} wint dan.`;
+  resignAsk.dataset.p = p; resignAsk.hidden = false;
+});
+document.getElementById('resignNo').addEventListener('click', () => { resignAsk.hidden = true; });
+document.getElementById('resignYes').addEventListener('click', () => {
+  resignAsk.hidden = true;
+  const p = +resignAsk.dataset.p; if (!p || state.stage === 'over') return;
+  choosing = 0; askEl.hidden = true;
+  state = { ...state, stage: 'over', winner: 3 - p, queue: [], log: [...state.log, `${NAME[p]} geeft op. ${NAME[3 - p]} wint!`] };
+  history = []; selected = null; refresh(); flash(`${NAME[p]} geeft op: ${NAME[3 - p]} wint!`, 4000);
+});
+
+// ---------- Startscherm: leeuw of blad ----------
+const pick = document.getElementById('pick'), goBtn = document.getElementById('goBtn');
+let pickerResets = true;
+const OPTS = [['lion', 'Leeuw', 'assets/lion.gif'], ['leaf', 'Blad', 'assets/leaf.gif']];
+function renderPicker() {
+  document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
+  for (const box of pick.querySelectorAll('.opts')) {
+    const p = +box.dataset.p;
+    box.innerHTML = OPTS.map(([k, label, src]) => `<button type="button" class="opt" data-k="${k}" aria-pressed="${choice[p] === k}"><img src="${src}" alt="">${label}</button>`).join('');
+  }
+}
+pick.addEventListener('click', (e) => {
+  const bb = e.target.closest('.bopt');
+  if (bb) { applyBoardStyle(bb.dataset.b); for (const x of bb.parentElement.children) x.setAttribute('aria-pressed', String(x === bb)); return; }
+  const b = e.target.closest('.opt'); if (!b) return;
+  choice[+b.closest('.opts').dataset.p] = b.dataset.k;
+  for (const x of b.parentElement.children) x.setAttribute('aria-pressed', String(x === b));
+});
+function openPicker(resets) {
+  pickerResets = resets;
+  goBtn.textContent = MODEL ? (resets ? 'Start spel' : 'Verder spelen') : 'Bord laden...';
+  renderPicker(); pick.hidden = false; goBtn.focus();
+}
+function updateAvatars() {
+  for (const p of [1, 2]) document.getElementById('ava' + p).src = `assets/emblem_${choice[p]}_${p === 1 ? 'black' : 'white'}.png`;
+}
+function startGame() {
+  pendingStart = false;
+  try { localStorage.setItem('tt-emblem', JSON.stringify(choice)); } catch (e) {}
+  updateAvatars(); buildPieces();
+  if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
+  started = true; pick.hidden = true; refresh();
+}
+goBtn.addEventListener('click', () => { if (MODEL) startGame(); else pendingStart = true; });
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let downAt = null;
+renderer.domElement.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (busy || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  if (hit) onPick(hit.object.userData);
+});
+
+// ---------- Camera: bord zo groot mogelijk in beeld ----------
+const BX0 = LX0 - 0.6, BX1 = TRAYX + 2 * TRW + 0.2 + 0.6, BZ = FZ + 0.6;
+// Het canvas vult het hele scherm; het bord wordt in het vak tussen de kaarten gezet
+const midEl = document.querySelector('.mid');
+// Cijfers en emblemen meedraaien met het bord, zodat ze rechtop te lezen zijn
+let isPortrait = false;
+function setOrient() {
+  const rz = isPortrait ? Math.PI / 2 : 0;
+  scene.traverse((o) => { if (o.userData.label) o.rotation.set(-Math.PI / 2, 0, rz); });
+  for (const p of [1, 2]) for (const m of meshes[p]) if (m.userData.body) m.userData.body.rotation.y = isPortrait ? Math.PI / 2 : 0;
+}
+function fitCamera(force) {
+  if (force === true) userCam = false;
+  const W = stage.clientWidth, H = stage.clientHeight, r = midEl.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const mx = r.left - sr.left + r.width / 2, my = r.top - sr.top + r.height / 2;
+  camera.aspect = W / H; camera.clearViewOffset();
+  camera.setViewOffset(W, H, W / 2 - mx, H / 2 - my, W, H); camera.updateProjectionMatrix();
+  // staand scherm (hoger dan breed): bord een kwartslag gedraaid, zodat het de hele breedte vult; bakjes onderaan
+  const portrait = r.height > r.width * 1.05;
+  if (portrait !== isPortrait) { isPortrait = portrait; userCam = false; setOrient(); }
+  const az = portrait ? Math.PI / 2 : 0;
+  controls.minAzimuthAngle = controls.maxAzimuthAngle = az;
+  if (userCam) return; // eigen instelling van de speler niet terugzetten
+  const cx = (BX0 + BX1) / 2, tilt = portrait ? 0.22 : 0.32;
+  const corners = [[BX0, -BZ], [BX1, -BZ], [BX0, BZ], [BX1, BZ]].map(([x, z]) => new THREE.Vector3(x, 0.25, z));
+  const place = (d) => { camera.position.set(cx + d * Math.sin(tilt) * Math.sin(az), d * Math.cos(tilt), 0.2 + d * Math.sin(tilt) * Math.cos(az)); camera.lookAt(cx, 0, 0.2); camera.updateMatrixWorld(); };
+  const inside = (c) => { const v = c.clone().project(camera); const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H; return px >= mx - r.width / 2 + 4 && px <= mx + r.width / 2 - 4 && py >= my - r.height / 2 + 4 && py <= my + r.height / 2 - 4; };
+  let lo = 5, hi = 160;
+  for (let i = 0; i < 32; i++) { const d = (lo + hi) / 2; place(d); if (corners.every(inside)) hi = d; else lo = d; }
+  place(hi);
+  controls.target.set(cx, 0, 0.2); controls.update();
+}
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  drawBg(); fitCamera();
+}
+const ro = new ResizeObserver(resize); ro.observe(stage); ro.observe(midEl);
+
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clock = new THREE.Clock();
+function tick() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  for (const p of [1, 2]) for (const m of meshes[p]) {
+    const a = m.userData.anim;
+    if (a && !reduce) {
+      a.t += dt / a.dur; const t = Math.min(a.t, 1), e = ease(t);
+      m.position.lerpVectors(a.from, a.to, e); m.position.y += Math.sin(Math.PI * t) * 0.9;
+      m.quaternion.slerpQuaternions(a.qf, a.qt, e);
+      if (t >= 1) m.userData.anim = null;
+    } else {
+      m.userData.anim = null;
+      const tg = m.userData.target.clone(); tg.y += m.userData.lift || 0;
+      m.position.lerp(tg, reduce ? 1 : 0.25); m.quaternion.slerp(m.userData.quat, reduce ? 1 : 0.25);
+    }
+  }
+  for (const d of dice) {
+    const a = d.userData.anim; if (!a) continue;
+    a.t += dt / a.dur; const t = Math.min(reduce ? 1 : a.t, 1), e = ease(t);
+    d.position.lerpVectors(a.from, a.to, e); d.position.y = a.to.y + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 1.4;
+    const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(a.spin.x * (1 - e), a.spin.y * (1 - e), a.spin.z * (1 - e)));
+    d.quaternion.copy(a.qt).premultiply(spin);
+    if (t >= 1) { d.quaternion.copy(a.qt); d.position.copy(a.to); d.userData.anim = null; }
+  }
+  // doelpunten zacht laten pulseren
+  const pulse = reduce ? 1 : 0.8 + 0.2 * Math.sin(clock.elapsedTime * 5);
+  for (let pt = 1; pt <= 24; pt++) { const P = pointFill[pt]; P.fm.opacity = P.on ? 0.55 * pulse : 0; P.gm.opacity = P.on ? 0.65 * pulse : 0; }
+  controls.update();
+  composer.render();
+  requestAnimationFrame(tick);
+}
+
+// Chat (lokaal)
+const chat = document.getElementById('chat'), list = document.getElementById('chatList'), badge = document.getElementById('badge');
+function addMsg(text, p) { const li = document.createElement('li'); li.className = 'p' + p; li.textContent = text; list.appendChild(li); list.scrollTop = list.scrollHeight; if (!chat.classList.contains('open')) badge.textContent = (+badge.textContent || 0) + 1; }
+document.getElementById('chatBtn').addEventListener('click', () => { chat.classList.toggle('open'); badge.textContent = ''; });
+document.getElementById('chatClose').addEventListener('click', () => chat.classList.remove('open'));
+document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) addMsg(v, state.current || 1); i.value = ''; });
+document.getElementById('quick').innerHTML = ['Respect!', 'Goeie worp', 'Jammer man', 'Tric Trac!'].map((q) => `<button type="button">${q}</button>`).join('');
+document.getElementById('quick').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') addMsg(e.target.textContent, state.current || 1); });
+
+window.__tt = { project(x, z) { const v = new THREE.Vector3(x, 0, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, ptX, FZ, TRAYX, TRW, state: () => state, started: () => started,
+  // controle: hoeveel ogen liggen boven als de steen op waarde v valt
+  topPips(v) { const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[v])); const pip = MODEL.getObjectByName('Die_White'); let n = 0;
+    pip.traverse((o) => { if (!o.isMesh || !/Pip/.test([].concat(o.material)[0].name)) return; const p = o.geometry.attributes.position, c = new Map();
+      for (let i = 0; i < p.count; i++) { const w = new THREE.Vector3().fromBufferAttribute(p, i); w.y -= DIE * S / 2; w.applyQuaternion(q); if (w.y > DIE * S / 2 * 0.85) c.set(Math.round(w.x * 1000) + ',' + Math.round(w.z * 1000), 1); }
+      const pts = [...c.keys()].map((k) => k.split(',').map(Number)), cl = []; for (const a of pts) if (!cl.some((b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 8.5)) cl.push(a); n = cl.length; }); return n; } };
+updateAvatars(); openPicker(true); resize(); refresh();
+tick();
+}
+
+</script>
+<script>
+// Installeerbaar maken: offline opslag en een knop Installeren (werkt op een eigen website, niet binnen claude.ai)
+(function () {
+  var btn = document.getElementById('installBtn'), help = document.getElementById('iosHelp'), deferred = null;
+  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var ownSite = location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname);
+  if ('serviceWorker' in navigator && (ownSite || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+    try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
+  }
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.hidden = false; });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; deferred = null; });
+  if (ios && ownSite && !standalone) btn.hidden = false;
+  btn.addEventListener('click', function () {
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; }); }
+    else if (ios) help.hidden = false;
+  });
+  document.getElementById('iosOk').addEventListener('click', function () { help.hidden = true; });
+})();
+</script>
+</body>
+</html>
