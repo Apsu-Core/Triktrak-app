@@ -220,7 +220,7 @@ button[hidden]{display:none!important}
 .netbox{width:min(460px,100%);align-items:center;text-align:center}.nm{display:flex;gap:8px;align-items:center;margin:0 0 8px;font-size:13px;color:var(--soft)}.nm input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:7px 10px}
 .netbox .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}.netbox .row[hidden]{display:none}
 #netQR{width:min(300px,80vw);height:auto;border-radius:10px;image-rendering:pixelated}#netCam{width:min(320px,80vw);border-radius:12px;background:#000}
-#netText{flex:1 1 220px;font:12px/1.3 monospace;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:8px}.soft{color:var(--soft)}.netbtn{border-color:rgba(61,255,143,.5)}
+#netText{flex:1 1 220px;font:12px/1.3 monospace;color:var(--ink);background:rgba(0,0,0,.4);border:1px solid var(--line);border-radius:10px;padding:8px}.soft{color:var(--soft)}.privacy{text-align:center;font-size:11px;display:block}.netbtn{border-color:rgba(61,255,143,.5)}
 .fig{display:block;width:100%;max-width:440px;margin:8px auto 4px;border-radius:10px;background:rgba(0,0,0,.25)}
 .lanrow{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lang{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--soft)}
@@ -359,6 +359,7 @@ button[hidden]{display:none!important}
       <div class="col"><h2 data-i18n="p2col">Speler 2 · zwarte schijven</h2><label class="nm"><span data-i18n="nameLabel">Naam</span><input id="name2" maxlength="18" autocomplete="off" data-i18n-ph="namePh2"></label><div class="opts" data-p="2"></div></div>
     </div>
     <button class="go" id="goBtn" disabled>Bord laden...</button>
+    <small class="soft privacy" data-i18n="privacy"></small>
   </div>
 </div>
 
@@ -395,6 +396,14 @@ const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem
 const saveProfile = () => { try { localStorage.setItem('tt-profile', JSON.stringify(PROFILE)); } catch (e) {} };
 const cleanName = (s, d) => (String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || d);
 const NAME = { 1: PROFILE.names[1], 2: PROFILE.names[2] };
+// ---------- Tellen (GoatCounter): alleen in de app op GitHub Pages, zonder cookies en zonder persoonlijke gegevens ----------
+const GC_CODE = 'triktrak'; // de code van het gratis GoatCounter-account: https://triktrak.goatcounter.com
+const COUNTING = /\.github\.io$/.test(location.hostname);
+if (COUNTING) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`; document.head.appendChild(sc); }
+function track(name) { if (!COUNTING) return; const go = () => { try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {} }; if (window.goatcounter && window.goatcounter.count) go(); else setTimeout(go, 2500); }
+let gameMode = '', finishCounted = false;
+function trackStart(mode) { gameMode = mode; finishCounted = false; track('start-' + mode); }
+function trackFinish() { if (finishCounted || !gameMode) return; finishCounted = true; track('finish-' + gameMode); }
 // ---------- Taal: eigen vertalingen (nl, de, en, tr), automatisch van het toestel of zelf gekozen ----------
 let LANG = 'en';
 // eerste start: de taal van het toestel (nl, de, en, tr), anders Engels. Zelf gekozen in het startscherm gaat altijd voor.
@@ -924,7 +933,7 @@ let lastWasRollOff = false;
 function autoSelect() { selected = null; selCount = 1; const s = [...new Set(legalNow().map((x) => x.from))]; if (s.length === 1) selected = s[0]; }
 function afterLog(n) {
   const f = state.log.slice(n); tipsFor(f);
-  if (state.stage === 'over') flash(_t('phaseOver', { n: NAME[state.winner] }), 4000);
+  if (state.stage === 'over') { flash(_t('phaseOver', { n: NAME[state.winner] }), 4000); if (lesson < 0) trackFinish(); }
   else if (f.some((l) => l.includes('geslagen'))) flash(_t('fHit'));
   else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash(_t('fTurnOver'));
   else if (f.some((l) => l.includes('Tric Trac'))) flash(_t('fTricTrac'));
@@ -1164,7 +1173,7 @@ function showLesson(full) {
   lessonCard.hidden = false;
 }
 function startLesson(i) {
-  if (!MODEL) return;
+  if (!MODEL) return; track('lesson-' + (i + 1));
   clearTimeout(lessonRetryT); clearTimeout(botTimer); botTimer = null; botPlan = [];
   lesson = i; lessonDone = false;
   pick.hidden = true; rulesEl.hidden = true; tipCard.hidden = true; tipQueue = []; askEl.hidden = true; resignAsk.hidden = true; choosing = 0;
@@ -1251,7 +1260,7 @@ document.getElementById('resignYes').addEventListener('click', () => {
   netSend({ t: 'resign', p }); doResign(p);
 });
 function doResign(p) {
-  choosing = 0; askEl.hidden = true;
+  trackFinish(); choosing = 0; askEl.hidden = true;
   state = { ...state, stage: 'over', winner: 3 - p, queue: [], log: [...state.log, `${NAME[p]} geeft op. ${NAME[3 - p]} wint!`] };
   history = []; selected = null; refresh(); flash(_t('resignDone', { a: NAME[p], b: NAME[3 - p] }), 4000);
 }
@@ -1302,7 +1311,7 @@ function setNetNames() {
 }
 function netStartGame() {
   netCloseBox(); lesson = -1; lessonCard.hidden = true; clearTimeout(botTimer); botTimer = null;
-  pickerResets = true; startGame(); setNetNames(); refresh();
+  pickerResets = true; startGame(); setNetNames(); refresh(); trackStart('nearby');
   flash(_t('netOk', { c: net.me === 1 ? _t('netWhite') : _t('netBlack') }), 3000);
 }
 // venster met QR-code, camera en plak-code
@@ -1389,7 +1398,7 @@ function startGame() {
   document.querySelector('#card1 .name').textContent = NAME[1]; document.querySelector('#card2 .name').textContent = NAME[2]; if (net) setNetNames();
   botPlan = []; clearTimeout(botTimer); botTimer = null;
   updateAvatars(); buildPieces();
-  if (pickerResets || !started) resetGame(); else { rebuildFromState(); autoSelect(); refresh(); }
+  if (pickerResets || !started) { resetGame(); if (!net) trackStart(opp === 'human' ? 'local' : 'bot-' + opp); } else { rebuildFromState(); autoSelect(); refresh(); }
   started = true; pick.hidden = true; refresh();
   if (state.stage === 'rolloff') tip('start');
 }
@@ -1524,7 +1533,8 @@ tick();
     try { navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) {}
   }
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; btn.hidden = false; });
-  window.addEventListener('appinstalled', function () { btn.hidden = true; deferred = null; });
+  window.addEventListener('appinstalled', function () { btn.hidden = true; deferred = null; try { window.goatcounter && window.goatcounter.count({ path: 'installed', title: 'installed', event: true }); } catch (e) {} });
+  if (standalone && /\.github\.io$/.test(location.hostname)) setTimeout(function () { try { window.goatcounter && window.goatcounter.count({ path: 'open-as-app', title: 'open-as-app', event: true }); } catch (e) {} }, 3000);
   if (ios && ownSite && !standalone) btn.hidden = false;
   btn.addEventListener('click', function () {
     if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; }); }
