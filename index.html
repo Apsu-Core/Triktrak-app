@@ -353,6 +353,7 @@ button[hidden]{display:none!important}
     <div class="col"><h2 data-i18n="netSection">Samen spelen in de buurt</h2><div class="helps"><button type="button" class="rulesLink netbtn" id="netHostBtn" data-i18n="netHost">Spel maken</button><button type="button" class="rulesLink netbtn" id="netJoinBtn" data-i18n="netJoin">Meedoen</button><small class="soft" data-i18n="netHint">Beide toestellen op hetzelfde wifi</small></div></div>
     <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
+    <div class="col"><h2 data-i18n="pieces">Schijven en dobbelstenen</h2><div class="bopts" id="popts"></div></div>
     <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
     <div class="cols">
       <div class="col"><h2 data-i18n="p1col">Speler 1 · witte schijven</h2><label class="nm"><span data-i18n="nameLabel">Naam</span><input id="name1" maxlength="18" autocomplete="nickname" data-i18n-ph="namePh1"></label><div class="opts" data-p="1"></div></div>
@@ -513,6 +514,24 @@ const THEMES = {
   delfts:   { field: '#f0eee8', lp: '#d3dff0', dp: '#1f4e9c', ll: '#9fb6d8', dl: '#173d7c', rim: '#2b5aa8', bar: '#1f4e9c', tray: '#e2dfd6', metal: 0 },
   woestijn: { field: '#e6cfa3', lp: '#f7ecd5', dp: '#8c3b1e', ll: '#fff5e2', dl: '#6e2c14', rim: '#9a6b2f', bar: '#7a4a24', tray: '#d9bf8e', metal: 1 },
 };
+// kleuren van schijven en dobbelstenen: [speler 1 licht, speler 2 donker], zelfde als blender/scripts/make_piece_previews.py
+const PIECES = { klassiek: null, bordeaux: ['#efe6d2', '#6b1522'], marine: ['#e6c766', '#1b2a4e'], paars: ['#bfe6d3', '#43265e'], koper: ['#dcdcd8', '#8a4a24'], jungle: ['#f0d24a', '#1e5a2e'] };
+let pieceTheme = 'klassiek';
+try { const v = localStorage.getItem('tt-pieces'); if (v in PIECES) pieceTheme = v; } catch (e) {}
+const pieceMats = new Map();
+function applyPieceTheme(k) {
+  pieceTheme = k; try { localStorage.setItem('tt-pieces', k); } catch (e) {}
+  if (!MODEL) return;
+  const t = PIECES[k];
+  const map = t ? { Checker_White_Glass: t[0], Checker_White_Glow: t[0], Die_White_Glass: t[0], Die_Pip_White: t[0], Checker_Black_Glass: t[1], Checker_Black_Core: t[1], Die_Black_Glass: t[1], Die_Pip_Black: t[1] } : {};
+  MODEL.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) {
+    if (!/^(Checker_|Die_)/.test(mt.name)) continue;
+    if (!pieceMats.has(mt)) pieceMats.set(mt, { color: mt.color.getHex(), em: mt.emissive ? mt.emissive.getHex() : 0, ei: mt.emissiveIntensity, op: mt.opacity, tr: mt.transparent, rough: mt.roughness });
+    const o0 = pieceMats.get(mt); mt.color.setHex(o0.color); if (mt.emissive) mt.emissive.setHex(o0.em); mt.emissiveIntensity = o0.ei; mt.opacity = o0.op; mt.transparent = o0.tr; mt.roughness = o0.rough;
+    const c = map[mt.name];
+    if (c) { mt.color.set(c); if (mt.emissive) mt.emissive.setHex(0); mt.emissiveIntensity = 0; mt.opacity = 1; mt.transparent = false; mt.roughness = 0.8; if ('transmission' in mt) mt.transmission = 0; }
+    mt.needsUpdate = true; } });
+}
 const BOARD_STYLES = [['neon'], ['marmer'], ['hout'], ...Object.keys(THEMES).map((k) => [k])]; // namen staan in i18n.js
 let boardStyle = 'neon';
 try { const b = localStorage.getItem('tt-board'); if (BOARD_STYLES.some(([k]) => k === b)) boardStyle = b; } catch (e) {}
@@ -598,6 +617,7 @@ function onModel(g) {
   numbersOnRim();
   buildDice();
   applyBoardStyle(boardStyle);
+  applyPieceTheme(pieceTheme);
   loadEl?.remove();
   const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = _t('start');
   if (pendingStart) startGame();
@@ -1387,6 +1407,8 @@ function renderPicker() {
   document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
   document.getElementById('oppts').innerHTML = [['human', _t('human'), _t('humanSub')], ...Object.keys(LEVELS).map((k) => [k, _t('botName') + ' ' + _t(k).toLowerCase(), _t(k + 'Sub')])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
   const themeSw = (t) => `background:repeating-linear-gradient(90deg,${t.lp} 0 9px,${t.dp} 9px 18px) top/100% 55% no-repeat,linear-gradient(90deg,transparent 46%,${t.bar} 46% 54%,transparent 54%),${t.field};box-shadow:inset 0 0 0 3px ${t.rim}`;
+  document.getElementById('popts').innerHTML = Object.keys(PIECES).map((k) => { const c = PIECES[k] || ['#efe9dc', '#161616'];
+    return `<button type="button" class="bopt popt" data-p="${k}" aria-pressed="${pieceTheme === k}"><span class="sw" style="background:radial-gradient(circle at 30% 50%,${c[0]} 0 15px,transparent 16px),radial-gradient(circle at 70% 50%,${c[1]} 0 15px,transparent 16px),#1a1a1a"></span>${_t('pc_' + k)}</button>`; }).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"${THEMES[k] ? ` style="${themeSw(THEMES[k])}"` : ''}></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
     const p = +box.dataset.p;
@@ -1397,6 +1419,8 @@ pick.addEventListener('click', (e) => {
   const oo = e.target.closest('.oopt');
   if (oo) { opp = oo.dataset.o; document.getElementById('name2').disabled = opp !== 'human'; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
   const bb = e.target.closest('.bopt');
+  const pb = e.target.closest('.popt');
+  if (pb) { applyPieceTheme(pb.dataset.p); for (const x of pb.parentElement.children) x.setAttribute('aria-pressed', String(x === pb)); return; }
   if (bb) { applyBoardStyle(bb.dataset.b); for (const x of bb.parentElement.children) x.setAttribute('aria-pressed', String(x === bb)); return; }
   const b = e.target.closest('.opt'); if (!b) return;
   choice[+b.closest('.opts').dataset.p] = b.dataset.k;
