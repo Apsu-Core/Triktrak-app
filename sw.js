@@ -1,8 +1,8 @@
 // Service worker: bewaart het spel op het apparaat, zodat het ook zonder internet start.
 // Verhoog VERSION bij elke nieuwe versie van het spel, dan haalt het apparaat de nieuwe bestanden op.
-const VERSION = 'tt-v12';
+const VERSION = 'tt-v13';
 const CORE = [
-  './', './index.html', './engine.js', './bot.js', './lessons.js', './i18n.js', './net.js', './manifest.webmanifest',
+  './', './index.html', './engine.js', './bot.js', './lessons.js', './i18n.js', './net.js', './count.js', './manifest.webmanifest',
   './assets/trictrac_set.gltf.json', './assets/background.jpg', './assets/lion.gif', './assets/leaf.gif',
   './assets/emblem_lion_black.png', './assets/emblem_lion_white.png', './assets/emblem_leaf_black.png', './assets/emblem_leaf_white.png',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon.png',

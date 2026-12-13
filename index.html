@@ -396,10 +396,11 @@ const PROFILE = (() => { let p = null; try { p = JSON.parse(localStorage.getItem
 const saveProfile = () => { try { localStorage.setItem('tt-profile', JSON.stringify(PROFILE)); } catch (e) {} };
 const cleanName = (s, d) => (String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 18) || d);
 const NAME = { 1: PROFILE.names[1], 2: PROFILE.names[2] };
+// count.js staat in de app zelf (kopie van gc.zgo.at), zodat telefoons die gc.zgo.at blokkeren toch tellen.
 // ---------- Tellen (GoatCounter): alleen in de app op GitHub Pages, zonder cookies en zonder persoonlijke gegevens ----------
 const GC_CODE = 'triktrak'; // de code van het gratis GoatCounter-account: https://triktrak.goatcounter.com
 const COUNTING = /\.github\.io$/.test(location.hostname);
-if (COUNTING) { const sc = document.createElement('script'); sc.async = true; sc.src = 'https://gc.zgo.at/count.js'; sc.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`; document.head.appendChild(sc); }
+if (COUNTING) { const sc = document.createElement('script'); sc.async = true; sc.src = 'count.js'; sc.dataset.goatcounter = `https://${GC_CODE}.goatcounter.com/count`; document.head.appendChild(sc); }
 function track(name) { if (!COUNTING) return; const go = () => { try { window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) {} }; if (window.goatcounter && window.goatcounter.count) go(); else setTimeout(go, 2500); }
 let gameMode = '', finishCounted = false;
 function trackStart(mode) { gameMode = mode; finishCounted = false; track('start-' + mode); }
