@@ -504,7 +504,16 @@ function drawField() {
 }
 // ---------- Bordstijlen ----------
 // neon: de Blender-render met heldere glazen bodem; marmer: lichte marmerbodem met gouden bar; hout: het eerste klassieke bord
-const BOARD_STYLES = [['neon'], ['marmer'], ['hout']]; // namen staan in i18n.js
+// kleurthema's: zelfde kleuren als de Blender-voorbeelden (blender/scripts/make_theme_previews.py), mat en zonder glans
+const THEMES = {
+  nacht:    { field: '#0f1b30', lp: '#c8d2e0', dp: '#22324f', ll: '#e8eef7', dl: '#7f8ea8', rim: '#b9bec6', bar: '#26324c', tray: '#0c1526', metal: 1 },
+  smaragd:  { field: '#0f3b2b', lp: '#efe5cc', dp: '#082016', ll: '#f5ecd6', dl: '#c9a24a', rim: '#c9a24a', bar: '#5a3c22', tray: '#0a2a1e', metal: 1 },
+  leisteen: { field: '#3a3e43', lp: '#d8ccb6', dp: '#a9502c', ll: '#eee3cf', dl: '#c86a40', rim: '#b87333', bar: '#2a2d31', tray: '#2b2e32', metal: 1 },
+  rasta:    { field: '#121212', lp: '#2f8f3a', dp: '#c3302a', ll: '#5cc46a', dl: '#e0574e', rim: '#e2b33c', bar: '#e2b33c', tray: '#0d0d0d', metal: 1 },
+  delfts:   { field: '#f0eee8', lp: '#d3dff0', dp: '#1f4e9c', ll: '#9fb6d8', dl: '#173d7c', rim: '#2b5aa8', bar: '#1f4e9c', tray: '#e2dfd6', metal: 0 },
+  woestijn: { field: '#e6cfa3', lp: '#f7ecd5', dp: '#8c3b1e', ll: '#fff5e2', dl: '#6e2c14', rim: '#9a6b2f', bar: '#7a4a24', tray: '#d9bf8e', metal: 1 },
+};
+const BOARD_STYLES = [['neon'], ['marmer'], ['hout'], ...Object.keys(THEMES).map((k) => [k])]; // namen staan in i18n.js
 let boardStyle = 'neon';
 try { const b = localStorage.getItem('tt-board'); if (BOARD_STYLES.some(([k]) => k === b)) boardStyle = b; } catch (e) {}
 const fieldGroup = new THREE.Group(), rimNumGroup = new THREE.Group();
@@ -663,6 +672,18 @@ function applyBoardStyle(s) {
       const m2 = mt.metalness > 0.5;
       mt.roughness = Math.max(mt.roughness, m2 ? 0.6 : 0.78); mt.envMapIntensity = m2 ? 0.3 : 0.12;
       if ('specularIntensity' in mt && !m2) mt.specularIntensity = 0.2;
+      const th = THEMES[s];
+      if (th) {
+        // kleurthema: elk bordmateriaal krijgt een matte kleur uit het thema
+        const c = { Board_Base_Black: th.field, Board_Glass_Frosted: th.field, Point_Fill_White_Frost: th.lp, Point_Fill_Black_Gloss: th.dp,
+          Point_Line_White_Neon: th.ll, Point_Line_Black_Silver: th.dl, Gold_Rim: th.rim, Bar_Glass_Smoke: th.bar, Tray_Glass_Smoke: th.tray }[n];
+        if (c) {
+          mt.color.set(c); if (mt.emissive) mt.emissive.setHex(0); mt.emissiveIntensity = 0; mt.opacity = 1; mt.transparent = false; mt.depthWrite = true;
+          const met = n === 'Gold_Rim' ? th.metal : (n === 'Bar_Glass_Smoke' && th.bar === th.rim ? th.metal : 0);
+          mt.metalness = met; mt.roughness = met ? 0.5 : 0.85; mt.envMapIntensity = met ? 0.35 : 0.1;
+          if ('specularIntensity' in mt) mt.specularIntensity = met ? 1 : 0.15;
+        }
+      }
     }
     // dunne laagjes op het bord iets naar voren duwen in de diepte, zodat ze niet door elkaar flikkeren
     const off = /^Point_Line|^Numbers/.test(n) ? -3 : /^Point_Fill/.test(n) ? -1.5 : 0;
@@ -1365,7 +1386,8 @@ function renderPicker() {
   document.getElementById('name1').value = PROFILE.names[1]; document.getElementById('name2').value = PROFILE.names[2]; document.getElementById('name2').disabled = opp !== 'human';
   document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
   document.getElementById('oppts').innerHTML = [['human', _t('human'), _t('humanSub')], ...Object.keys(LEVELS).map((k) => [k, _t('botName') + ' ' + _t(k).toLowerCase(), _t(k + 'Sub')])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
-  document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"></span>${label}<small>${sub}</small></button>`).join('');
+  const themeSw = (t) => `background:repeating-linear-gradient(90deg,${t.lp} 0 9px,${t.dp} 9px 18px) top/100% 55% no-repeat,linear-gradient(90deg,transparent 46%,${t.bar} 46% 54%,transparent 54%),${t.field};box-shadow:inset 0 0 0 3px ${t.rim}`;
+  document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"${THEMES[k] ? ` style="${themeSw(THEMES[k])}"` : ''}></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
     const p = +box.dataset.p;
     box.innerHTML = OPTS.map(([k, src]) => [k, _t(k), src]).map(([k, label, src]) => `<button type="button" class="opt" data-k="${k}" aria-pressed="${choice[p] === k}"><img src="${src}" alt="">${label}</button>`).join('');
