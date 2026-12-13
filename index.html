@@ -110,7 +110,7 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .opt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:6px;align-items:center;border-radius:14px}
 .opt img{width:100%;aspect-ratio:1/1;object-fit:cover;object-position:50% 40%;border-radius:10px;background:#f1f1ef}
 .bopts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.oppts{grid-template-columns:repeat(4,1fr)}@media(max-width:560px){.oppts{grid-template-columns:repeat(2,1fr)}}
+.oppts{grid-template-columns:repeat(4,1fr)}.gopts{grid-template-columns:repeat(2,1fr)}@media(max-width:560px){.oppts{grid-template-columns:repeat(2,1fr)}}
 .bopt{min-height:0;padding:8px;display:flex;flex-direction:column;gap:4px;align-items:stretch;border-radius:14px;text-align:left;font-size:13px}
 .bopt small{font-weight:400;color:var(--soft);font-size:11px;line-height:1.25;white-space:normal}
 .bopt .sw{height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.15)}
@@ -354,6 +354,7 @@ button[hidden]{display:none!important}
     <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
     <div class="col"><h2 data-i18n="pieces">Schijven en dobbelstenen</h2><div class="bopts" id="popts"></div></div>
+    <div class="col"><h2 data-i18n="gfx">Grafiek</h2><div class="bopts gopts" id="gopts"></div></div>
     <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
     <div class="cols">
       <div class="col"><h2 data-i18n="p1col">Speler 1 · witte schijven</h2><label class="nm"><span data-i18n="nameLabel">Naam</span><input id="name1" maxlength="18" autocomplete="nickname" data-i18n-ph="namePh1"></label><div class="opts" data-p="1"></div></div>
@@ -462,6 +463,37 @@ Object.assign(key.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, nea
 key.shadow.radius = 5; key.shadow.bias = -0.0004;
 scene.add(key);
 scene.add(new THREE.HemisphereLight('#ffffff', '#1a1a1a', 0.5));
+
+// ---------- Grafiek: 'licht' (soepel, standaard op telefoons) of 'mooi' (gloed, zachte schaduw) ----------
+let GFX = MOBILE ? 'licht' : 'mooi';
+try { const g = localStorage.getItem('tt-gfx'); if (g === 'licht' || g === 'mooi') GFX = g; } catch (e) {}
+const LITE = () => GFX === 'licht';
+// licht: geen doorschijnend glas (dat tekent de hele scène twee keer per beeld)
+function liteMats() {
+  scene.traverse((o) => { if (!o.isMesh) return; for (const mt of [].concat(o.material)) { if (!('transmission' in mt)) continue;
+    if (LITE()) { if (mt.transmission > 0) { mt.userData.tr0 = mt.transmission; mt.transmission = 0; mt.needsUpdate = true; } }
+    else if (mt.userData.tr0 != null) { mt.transmission = mt.userData.tr0; mt.userData.tr0 = null; mt.needsUpdate = true; } } });
+}
+function gfxSetup() {
+  const lite = LITE();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, lite ? 1.5 : 2));
+  renderer.shadowMap.type = lite ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+  const ms = lite ? 1024 : 2048;
+  if (key.shadow.mapSize.x !== ms) { key.shadow.mapSize.set(ms, ms); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } }
+}
+gfxSetup();
+function applyGfx(g) {
+  GFX = g; try { localStorage.setItem('tt-gfx', g); } catch (e) {}
+  gfxSetup(); liteMats();
+  scene.traverse((o) => { if (o.isMesh) for (const mt of [].concat(o.material)) mt.needsUpdate = true; });
+  if (typeof resize === 'function') resize();
+}
+
+// Alleen tekenen als er iets beweegt of verandert: scheelt veel rekenwerk en batterij
+let renderUntil = 0, lastDraw = 0;
+const kick = (ms = 700) => { renderUntil = Math.max(renderUntil, performance.now() + ms); };
+for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'click', 'touchmove']) addEventListener(ev, () => kick(), { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => kick());
 // groen en rood strijklicht, zoals in de Blender-renders
 const rimG = new THREE.PointLight('#4dff7a', 35, 30, 2); rimG.position.set(-13, 5, 3); scene.add(rimG);
 const rimR = new THREE.PointLight('#ff4a3a', 35, 30, 2); rimR.position.set(13, 5, 3); scene.add(rimR);
@@ -471,6 +503,7 @@ const bgImg = new Image();
 const bgCanvas = document.createElement('canvas');
 const bgTex = new THREE.CanvasTexture(bgCanvas); bgTex.colorSpace = THREE.SRGBColorSpace;
 function drawBg() {
+  kick();
   if (!bgImg.naturalWidth) return;
   const W = Math.max(2, Math.min(2048, stage.clientWidth)), H = Math.max(2, Math.round(W * stage.clientHeight / Math.max(1, stage.clientWidth)));
   bgCanvas.width = W; bgCanvas.height = H;
@@ -529,8 +562,9 @@ function applyPieceTheme(k) {
     if (!pieceMats.has(mt)) pieceMats.set(mt, { color: mt.color.getHex(), em: mt.emissive ? mt.emissive.getHex() : 0, ei: mt.emissiveIntensity, op: mt.opacity, tr: mt.transparent, rough: mt.roughness });
     const o0 = pieceMats.get(mt); mt.color.setHex(o0.color); if (mt.emissive) mt.emissive.setHex(o0.em); mt.emissiveIntensity = o0.ei; mt.opacity = o0.op; mt.transparent = o0.tr; mt.roughness = o0.rough;
     const c = map[mt.name];
-    if (c) { mt.color.set(c); if (mt.emissive) mt.emissive.setHex(0); mt.emissiveIntensity = 0; mt.opacity = 1; mt.transparent = false; mt.roughness = 0.8; if ('transmission' in mt) mt.transmission = 0; }
+    if (c) { mt.color.set(c); if (mt.emissive) mt.emissive.setHex(0); mt.emissiveIntensity = 0; mt.opacity = 1; mt.transparent = false; mt.roughness = 0.8; if ('transmission' in mt) { mt.transmission = 0; mt.userData.tr0 = null; } }
     mt.needsUpdate = true; } });
+  liteMats(); kick();
 }
 const BOARD_STYLES = [['neon'], ['marmer'], ['hout'], ...Object.keys(THEMES).map((k) => [k])]; // namen staan in i18n.js
 let boardStyle = 'neon';
@@ -618,7 +652,7 @@ function onModel(g) {
   buildDice();
   applyBoardStyle(boardStyle);
   applyPieceTheme(pieceTheme);
-  loadEl?.remove();
+  loadEl?.remove(); kick(1500);
   const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = _t('start');
   if (pendingStart) startGame();
 }
@@ -667,7 +701,7 @@ function applyBoardStyle(s) {
   // vanuit de originele Blender-waarden opnieuw beginnen
   for (const [mt, o] of boardMats) {
     mt.color.setHex(o.color); if (mt.emissive) mt.emissive.setHex(o.em); mt.emissiveIntensity = o.ei; mt.opacity = o.op; mt.transparent = o.transparent; mt.roughness = o.rough; mt.metalness = o.metal; mt.depthWrite = o.depthWrite;
-    if ('transmission' in mt) mt.transmission = o.tr; if ('specularIntensity' in mt) mt.specularIntensity = o.spec; if ('clearcoat' in mt) mt.clearcoat = 0;
+    if ('transmission' in mt) { mt.transmission = o.tr; mt.userData.tr0 = null; } if ('specularIntensity' in mt) mt.specularIntensity = o.spec; if ('clearcoat' in mt) mt.clearcoat = 0;
     const metal = mt.metalness > 0.5, n = mt.name;
     if (neonS) {
       // de Blender-render: gloeiende witte neonlijnen, berijpte punten, donkere bar, cijfers in het midden, heldere glazen bodem
@@ -720,6 +754,7 @@ function applyBoardStyle(s) {
   woodSun.visible = hout; rimG.visible = rimR.visible = !hout;
   key.intensity = hout ? 0.7 : 1.0;
   if (typeof started !== 'undefined' && started) rebuildFromState();
+  liteMats(); kick();
 }
 
 // Het eerste klassieke 3D-bord: notenhouten koffer, eiken velden, rode en ebben punten, vilten bakjes
@@ -832,6 +867,7 @@ function buildPieces() {
       scene.add(m); meshes[p].push(m);
     }
   }
+  liteMats(); kick();
 }
 const QFLAT = new THREE.Quaternion();
 const QEDGE = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
@@ -1409,6 +1445,7 @@ function renderPicker() {
   const themeSw = (t) => `background:repeating-linear-gradient(90deg,${t.lp} 0 9px,${t.dp} 9px 18px) top/100% 55% no-repeat,linear-gradient(90deg,transparent 46%,${t.bar} 46% 54%,transparent 54%),${t.field};box-shadow:inset 0 0 0 3px ${t.rim}`;
   document.getElementById('popts').innerHTML = Object.keys(PIECES).map((k) => { const c = PIECES[k] || ['#efe9dc', '#161616'];
     return `<button type="button" class="bopt popt" data-p="${k}" aria-pressed="${pieceTheme === k}"><span class="sw" style="background:radial-gradient(circle at 30% 50%,${c[0]} 0 15px,transparent 16px),radial-gradient(circle at 70% 50%,${c[1]} 0 15px,transparent 16px),#1a1a1a"></span>${_t('pc_' + k)}</button>`; }).join('');
+  document.getElementById('gopts').innerHTML = [['licht', 'gfxLite'], ['mooi', 'gfxNice']].map(([k, n]) => `<button type="button" class="bopt gopt" data-g="${k}" aria-pressed="${GFX === k}">${_t(n)}<small>${_t(n + 'Sub')}</small></button>`).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"${THEMES[k] ? ` style="${themeSw(THEMES[k])}"` : ''}></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
     const p = +box.dataset.p;
@@ -1418,6 +1455,8 @@ function renderPicker() {
 pick.addEventListener('click', (e) => {
   const oo = e.target.closest('.oopt');
   if (oo) { opp = oo.dataset.o; document.getElementById('name2').disabled = opp !== 'human'; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
+  const gb = e.target.closest('.gopt');
+  if (gb) { applyGfx(gb.dataset.g); for (const x of gb.parentElement.children) x.setAttribute('aria-pressed', String(x === gb)); return; }
   const bb = e.target.closest('.bopt');
   const pb = e.target.closest('.popt');
   if (pb) { applyPieceTheme(pb.dataset.p); for (const x of pb.parentElement.children) x.setAttribute('aria-pressed', String(x === pb)); return; }
@@ -1498,15 +1537,20 @@ function fitCamera(force) {
 function resize() {
   const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false); composer.setSize(w, h);
-  drawBg(); fitCamera();
+  drawBg(); fitCamera(); kick();
 }
 const ro = new ResizeObserver(resize); ro.observe(stage); ro.observe(midEl);
+// alles wat op het scherm verandert (status, beurt, knoppen) laat het bord even opnieuw tekenen
+new MutationObserver(() => kick(400)).observe(document.querySelector('.app'), { subtree: true, childList: true, characterData: true, attributes: true });
 
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clock = new THREE.Clock();
+const near = (a, b) => a.distanceToSquared(b) < 1e-6;
 function tick() {
+  requestAnimationFrame(tick);
   const dt = Math.min(clock.getDelta(), 0.05);
+  let moving = false;
   for (const p of [1, 2]) for (const m of meshes[p]) {
     const a = m.userData.anim;
     if (a && !reduce) {
@@ -1514,26 +1558,36 @@ function tick() {
       m.position.lerpVectors(a.from, a.to, e); m.position.y += Math.sin(Math.PI * t) * 0.9;
       m.quaternion.slerpQuaternions(a.qf, a.qt, e);
       if (t >= 1) m.userData.anim = null;
+      moving = true;
     } else {
       m.userData.anim = null;
       const tg = m.userData.target.clone(); tg.y += m.userData.lift || 0;
+      if (near(m.position, tg) && m.quaternion.angleTo(m.userData.quat) < 1e-3) continue;
       m.position.lerp(tg, reduce ? 1 : 0.25); m.quaternion.slerp(m.userData.quat, reduce ? 1 : 0.25);
+      moving = true;
     }
   }
   for (const d of dice) {
     const a = d.userData.anim; if (!a) continue;
+    moving = true;
     a.t += dt / a.dur; const t = Math.min(reduce ? 1 : a.t, 1), e = ease(t);
     d.position.lerpVectors(a.from, a.to, e); d.position.y = a.to.y + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 1.4;
     const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(a.spin.x * (1 - e), a.spin.y * (1 - e), a.spin.z * (1 - e)));
     d.quaternion.copy(a.qt).premultiply(spin);
     if (t >= 1) { d.quaternion.copy(a.qt); d.position.copy(a.to); d.userData.anim = null; }
   }
-  // doelpunten zacht laten pulseren
-  const pulse = reduce ? 1 : 0.8 + 0.2 * Math.sin(clock.elapsedTime * 5);
-  for (let pt = 1; pt <= 24; pt++) { const P = pointFill[pt]; P.fm.opacity = P.on ? 0.55 * pulse : 0; P.gm.opacity = P.on ? 0.65 * pulse : 0; }
-  controls.update();
-  composer.render();
-  requestAnimationFrame(tick);
+  // doelpunten zacht laten pulseren (bij lichte grafiek stil, dan hoeft er niets getekend te worden)
+  const lite = LITE(), still = reduce || lite;
+  const pulse = still ? 1 : 0.8 + 0.2 * Math.sin(clock.elapsedTime * 5);
+  let lit = false;
+  for (let pt = 1; pt <= 24; pt++) { const P = pointFill[pt]; if (P.on) lit = true; const fo = P.on ? 0.55 * pulse : 0, go = P.on ? 0.65 * pulse : 0; if (P.fm.opacity !== fo || P.gm.opacity !== go) { P.fm.opacity = fo; P.gm.opacity = go; moving = true; } }
+  if (lit && !still) moving = true;
+  if (controls.update()) moving = true;
+  const now = performance.now();
+  // stilstaand beeld: niet opnieuw tekenen (alleen af en toe, voor de zekerheid)
+  if (!moving && now > renderUntil && now - lastDraw < 1500) return;
+  lastDraw = now;
+  if (lite) renderer.render(scene, camera); else composer.render();
 }
 
 // Chat (lokaal)
