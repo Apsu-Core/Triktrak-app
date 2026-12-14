@@ -1059,6 +1059,8 @@ function renderHud() {
   const rb = document.getElementById('rollBtn');
   rb.disabled = !started || lesson >= 0 || !!choosing || (net && state.stage === 'rolloff' && net.me !== 1) || !(state.stage === 'roll' || state.stage === 'rolloff') || (isBot(state.current) && state.stage !== 'rolloff');
   rb.textContent = state.stage === 'rolloff' ? _t('rolloff') : _t('roll');
+  // spel afgelopen: de knop wordt "Nieuw spel"
+  if (state.stage === 'over' && started && lesson < 0) { rb.disabled = !!net && net.me !== 1; rb.textContent = _t('newGame'); }
   document.getElementById('undoBtn').disabled = history.length === 0 || isBot(state.current) || !!net;
   updateHint();
 }
@@ -1136,6 +1138,7 @@ function onPick(ud) {
 }
 let busy = false;
 document.getElementById('rollBtn').addEventListener('click', () => {
+  if (state.stage === 'over' && started && lesson < 0) return document.getElementById('winAgain').click();
   if (net) { if (busy || !started) return; if (state.stage === 'rolloff' ? net.me === 1 : state.current === net.me) { netSend({ t: 'roll' }); doRoll(); } return; }
   if (!isBot(state.current) || state.stage === 'rolloff') doRoll();
 });

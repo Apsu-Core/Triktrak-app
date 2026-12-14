@@ -36,6 +36,12 @@ const entryPoint = (p, d) => (p === P1 ? d : 25 - d);
 // Afstand tot uitspelen
 const distOff = (p, pt) => (p === P1 ? 25 - pt : pt);
 const inHome = (p, pt) => (p === P1 ? pt >= 19 : pt <= 6);
+const inEntry = (p, pt) => (p === P1 ? pt <= 6 : pt >= 19);
+// Eigen regel: zolang je nog een schijf in je beginvak hebt, is je thuisvak dicht
+function entryBusy(s, p) {
+  for (let i = 1; i <= 24; i++) { const c = s.board[i]; if (c.owner === p && c.count > 0 && inEntry(p, i)) return true; }
+  return false;
+}
 
 function allHome(s, p) {
   if (s.reserve[p] > 0 || s.bar[p] > 0) return false;
@@ -71,7 +77,7 @@ function movesForDie(s, p, d) {
     if (canLand(s, p, to)) res.push({ from: 'reserve', to, die: d });
     return res;
   }
-  const home = allHome(s, p);
+  const home = allHome(s, p), homeShut = entryBusy(s, p);
   let farthest = 0, farthestPt = 0;
   if (home) {
     for (let i = 1; i <= 24; i++) {
@@ -94,7 +100,7 @@ function movesForDie(s, p, d) {
     }
     const to = i + dir(p) * d;
     if (to >= 1 && to <= 24) {
-      if (canLand(s, p, to)) res.push({ from: i, to, die: d });
+      if (canLand(s, p, to) && !(homeShut && inHome(p, to))) res.push({ from: i, to, die: d });
     } else if (home) {
       const dist = distOff(p, i);
       if (dist === d || (d > farthest && i === farthestPt)) {
@@ -213,7 +219,8 @@ function roll(s0, d1, d2) {
       return s;
     }
     s.queue = isTricTrac ? [1, 1, 2, 2, 5, 5, 6, 6] : [d1, d1, 7 - d1, 7 - d1];
-    s.sequential = true; s.reroll = true;
+    // de 3e dubbel op rij (Tric Trac telt mee) speel je nog, daarna is de beurt voorbij
+    s.sequential = true; s.reroll = s.doubleCount < 3;
     s.log.push(`${NAAM[s.current]} gooit ${d1}+${d2}${isTricTrac ? ' (Tric Trac!)' : ' (dubbel)'}: ${s.queue.join(', ')}.`);
   } else {
     // Laagste worp eerst, daarna de hoogste
@@ -248,4 +255,4 @@ function play(s0, m) {
 
 const rollDie = () => 1 + Math.floor(Math.random() * 6);
 
-export { P1, P2, NAAM, plek, other, newGame, clone, dir, entryPoint, distOff, inHome, allHome, playerPhase, canLand, movesForDie, applyRaw, maxUsable, legalMoves, endTurnOrReroll, checkStuck, rollOff, roll, same, play, rollDie };
+export { P1, P2, NAAM, plek, other, newGame, clone, dir, entryPoint, distOff, inHome, inEntry, entryBusy, allHome, playerPhase, canLand, movesForDie, applyRaw, maxUsable, legalMoves, endTurnOrReroll, checkStuck, rollOff, roll, same, play, rollDie };
