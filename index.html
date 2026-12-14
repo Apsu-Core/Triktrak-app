@@ -212,6 +212,23 @@ button[hidden]{display:none!important}
 .rulesLink{min-height:34px;font-size:13px}
 .tipcard{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(460px,calc(100% - 16px));padding:12px 14px;z-index:4;pointer-events:auto;display:flex;flex-direction:column;gap:6px;border-color:rgba(255,210,63,.6)}
 .tipcard[hidden]{display:none}
+/* Feest bij winst + scorebord */
+.win{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.45);overflow:hidden}
+.win[hidden]{display:none}
+.win .box{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;padding:22px 22px 18px;width:min(360px,calc(100% - 32px));text-align:center;animation:winIn .6s cubic-bezier(.2,1.4,.4,1) both}
+.win .emb{width:110px;height:110px;border-radius:24px;background:#f3f1ea;padding:10px;box-shadow:0 0 0 3px var(--y),0 0 40px rgba(255,210,63,.5);animation:winSpin 1.2s ease-out both}
+.win .emb img{width:100%;height:100%;object-fit:contain}
+.win h2{margin:4px 0 0;font-size:24px;color:var(--y)}.win p{margin:0;font-size:14px;color:var(--soft)}
+.win .row{display:flex;gap:10px;margin-top:6px}.win .row button{min-height:42px;padding:0 16px}
+.confetti{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;z-index:1;animation:fall linear forwards}
+@keyframes winIn{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes winSpin{from{transform:rotate(-200deg) scale(.2)}to{transform:none}}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.win .box,.win .emb{animation:none}.confetti{display:none}}
+.score{display:flex;flex-direction:column;gap:4px;font-size:13px}
+.score div{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.25)}
+.score b{font-weight:700}.score span{color:var(--soft);white-space:nowrap}
+#sndBtn.off svg .wave{display:none}#sndBtn:not(.off) svg .mute{display:none}
 .tipcard b{font-size:15px;color:var(--y)}.tipcard p{margin:0;font-size:13px;line-height:1.45}
 .tipcard .row{display:flex;gap:6px;flex-wrap:wrap}.tipcard .row button{min-height:30px;font-size:12px}
 .hint{border-color:rgba(120,220,255,.6);color:#bfefff}
@@ -246,6 +263,9 @@ button[hidden]{display:none!important}
  .roll{min-width:120px;min-height:44px;font-size:15px}
  .acts{justify-content:center;gap:12px}.acts button{min-width:130px;justify-content:center;font-size:13px}
  .chat{bottom:120px}
+ #tipCard{padding:8px 10px;gap:4px}#tipCard p{font-size:12px;line-height:1.35}
+ #tipCard .row{flex-wrap:nowrap}#tipCard .row button{flex:1 1 auto;min-height:28px;font-size:11px;padding:0 6px;white-space:nowrap}
+ .ask{padding:8px 10px;gap:8px}.ask b{font-size:13px}
 }
 /* Telefoon liggend: glazen paneel links met alles, bord vult de rest */
 @media (orientation:landscape) and (max-height:560px){
@@ -313,6 +333,7 @@ button[hidden]{display:none!important}
     <button id="embBtn" title="Stijl" aria-label="Stijl" data-i18n-title="style"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span data-i18n="style">Stijl</span></button>
     <button id="camBtn" title="Camera" aria-label="Camera" data-i18n-title="camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span data-i18n="camera">Camera</span></button>
     <button id="installBtn" title="Installeren" aria-label="Installeren" hidden data-i18n-title="install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg><span data-i18n="install">Installeren</span></button>
+    <button id="sndBtn" title="Geluid" aria-label="Geluid" data-i18n-title="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="mute" d="m16 9 6 6M22 9l-6 6"/></svg><span data-i18n="sound">Geluid</span></button>
     <button id="newBtn" title="Nieuw spel" aria-label="Nieuw spel" data-i18n-title="newGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span data-i18n="newGame">Nieuw spel</span></button>
   </div>
 </div>
@@ -338,6 +359,7 @@ button[hidden]{display:none!important}
     <button class="go" id="netClose" data-i18n="close">Sluiten</button>
   </div>
 </div>
+<div class="win" id="winBox" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle"><div class="glass box"><div class="emb"><img id="winEmb" alt=""></div><h2 id="winTitle"></h2><p id="winScore"></p><div class="row"><button class="yes" id="winAgain" data-i18n="again">Nog een keer</button><button id="winClose" data-i18n="close">Sluiten</button></div></div></div>
 <div class="glass ask confirm" id="iosHelp" hidden><b data-i18n="iosHelp">Installeren op iPhone of iPad</b><button id="iosOk" data-i18n="ok">Begrepen</button></div>
 <div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes" data-i18n="resignYes">Ja, opgeven</button><button id="resignNo" data-i18n="resignNo">Nee, verder spelen</button></div>
 
@@ -354,6 +376,7 @@ button[hidden]{display:none!important}
     <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
     <div class="col"><h2 data-i18n="pieces">Schijven en dobbelstenen</h2><div class="bopts" id="popts"></div></div>
+    <div class="col"><h2 data-i18n="score">Scorebord</h2><div class="score" id="scoreList"></div></div>
     <div class="col"><h2 data-i18n="gfx">Grafiek</h2><div class="bopts gopts" id="gopts"></div></div>
     <p data-i18n="emblemText">Het embleem staat op al je schijven.</p>
     <div class="cols">
@@ -488,6 +511,38 @@ function applyGfx(g) {
   scene.traverse((o) => { if (o.isMesh) for (const mt of [].concat(o.material)) mt.needsUpdate = true; });
   if (typeof resize === 'function') resize();
 }
+
+// ---------- Geluid: zelf opgewekt met Web Audio (geen bestanden), aan/uit onthouden ----------
+const SND = (() => {
+  let ac = null, noise = null, on = true;
+  try { on = localStorage.getItem('tt-sound') !== 'off'; } catch (e) {}
+  const ctx = () => {
+    if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A();
+      noise = ac.createBuffer(1, ac.sampleRate * 0.5, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    if (ac.state === 'suspended') ac.resume(); return ac; };
+  // korte tik: gefilterde ruis plus een heel kort toontje (hout op hout)
+  function knock(at, freq, vol, len = 0.05, tone = 0) {
+    const a = ctx(); if (!a) return; const t = a.currentTime + at;
+    const src = a.createBufferSource(); src.buffer = noise; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.4;
+    const g = a.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+    src.connect(bp).connect(g).connect(a.destination); src.start(t, Math.random() * 0.4, len + 0.02);
+    if (tone) { const o = a.createOscillator(), og = a.createGain(); o.frequency.value = tone; og.gain.setValueAtTime(vol * 0.5, t); og.gain.exponentialRampToValueAtTime(0.0008, t + len * 1.6); o.connect(og).connect(a.destination); o.start(t); o.stop(t + len * 1.8); }
+  }
+  function note(at, f, len, vol = 0.12) { const a = ctx(); if (!a) return; const t = a.currentTime + at, o = a.createOscillator(), g = a.createGain(); o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0008, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, t + len); o.connect(g).connect(a.destination); o.start(t); o.stop(t + len + 0.05); }
+  return {
+    get on() { return on; },
+    set(v) { on = v; try { localStorage.setItem('tt-sound', v ? 'on' : 'off'); } catch (e) {} },
+    unlock() { if (on) ctx(); },
+    tick() { if (on) knock(0, 2300, 0.35, 0.045, 820); },
+    hit() { if (on) { knock(0, 900, 0.5, 0.09, 190); knock(0.06, 2000, 0.25, 0.04); } },
+    roll(dur) { if (!on) return; for (const k of [1, 2, 3]) knock(dur * k / 3 - 0.02, 1700 + Math.random() * 600, 0.32 / k + 0.1, 0.04, 600 + Math.random() * 200);
+      for (let i = 0; i < 4; i++) knock(dur * (0.15 + Math.random() * 0.75), 3000, 0.08, 0.025); },
+    win() { if (on) [523, 659, 784, 1047].forEach((f, i) => note(i * 0.13, f, 0.5)); },
+    lose() { if (on) [392, 330, 262].forEach((f, i) => note(i * 0.18, f, 0.5, 0.08)); },
+  };
+})();
+addEventListener('pointerdown', () => SND.unlock(), { once: true, capture: true });
 
 // Alleen tekenen als er iets beweegt of verandert: scheelt veel rekenwerk en batterij
 let renderUntil = 0, lastDraw = 0;
@@ -653,7 +708,7 @@ function onModel(g) {
   applyBoardStyle(boardStyle);
   applyPieceTheme(pieceTheme);
   loadEl?.remove(); kick(1500);
-  const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = _t('start');
+  const go = document.getElementById('goBtn'); go.disabled = false; go.textContent = pickerResets ? _t('start') : _t('cont');
   if (pendingStart) startGame();
 }
 
@@ -895,10 +950,11 @@ function rebuildFromState() {
     locs[k].forEach((m, i) => { const s = slot(+ps, loc, i); m.userData.target.copy(s.pos); m.userData.quat.copy(s.q); m.position.copy(s.pos); m.quaternion.copy(s.q); m.userData.anim = null; });
   }
 }
-function moveMesh(p, from, to) {
+function moveMesh(p, from, to, snd = 'tick') {
   const m = locs[lk(p, from)].pop(); (locs[lk(p, to)] ||= []).push(m);
   const s = slot(p, to, locs[lk(p, to)].length - 1);
-  m.userData.anim = { t: 0, from: m.position.clone(), qf: m.quaternion.clone(), to: s.pos.clone(), qt: s.q.clone(), dur: 0.55 };
+  const dist = m.position.distanceTo(s.pos);
+  m.userData.anim = { t: 0, from: m.position.clone(), qf: m.quaternion.clone(), to: s.pos.clone(), qt: s.q.clone(), dur: Math.min(0.85, Math.max(0.35, 0.3 + dist * 0.035)), hop: Math.min(0.9, 0.2 + dist * 0.04), snd };
   m.userData.target.copy(s.pos); m.userData.quat.copy(s.q);
 }
 
@@ -923,15 +979,19 @@ function throwOne(d, v, end, fromX) {
   const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.7);
   const qt = yaw.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...UP[v])));
   d.visible = true;
-  d.userData.anim = { t: 0, dur: 1.0, from: new THREE.Vector3(fromX, 2.4, end.z + 3.2), to: end, spin: new THREE.Vector3(Math.random() * 14 + 10, Math.random() * 8, Math.random() * 12 + 6), qt };
+  // van de zijkant over het bord rollen, drie keer stuiteren
+  const side = fromX > end.x ? 1 : -1;
+  d.userData.anim = { t: 0, dur: 1.1, from: new THREE.Vector3(end.x + side * 6, end.y + 0.8, end.z + (Math.random() - 0.5) * 2.4), to: end, spin: new THREE.Vector3(Math.random() * 6 + 4, Math.random() * 3, side * (Math.random() * 10 + 12)), qt };
 }
 // Gewone worp: de eigen stenen van de speler op de rechterhelft. Startworp: elke speler een eigen steen op eigen helft.
 function throwDice(a, b, p) {
+  SND.roll(1.1);
   dieColor(dice[0], p); dieColor(dice[1], p);
   throwOne(dice[0], a, new THREE.Vector3(RX0 + 2.3, DIE / 2 + 0.01, 0.15), RX0 + 5);
   throwOne(dice[1], b, new THREE.Vector3(RX0 + 3.7, DIE / 2 + 0.01, -0.15), RX0 + 5.6);
 }
 function throwRollOff(a, b) {
+  SND.roll(1.1);
   dieColor(dice[0], 1); dieColor(dice[1], 2);
   throwOne(dice[0], a, new THREE.Vector3(LX0 + 3, DIE / 2 + 0.01, 0), LX0 + 1);
   throwOne(dice[1], b, new THREE.Vector3(RX0 + 3, DIE / 2 + 0.01, 0), RX0 + 5);
@@ -967,7 +1027,7 @@ function refresh() {
       }
     }
   }
-  renderHud(); botTick();
+  showTrail(); renderHud(); botTick(); saveGame();
 }
 
 const DOTS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -1011,7 +1071,7 @@ let lastWasRollOff = false;
 function autoSelect() { selected = null; selCount = 1; const s = [...new Set(legalNow().map((x) => x.from))]; if (s.length === 1) selected = s[0]; }
 function afterLog(n) {
   const f = state.log.slice(n); tipsFor(f);
-  if (state.stage === 'over') { flash(_t('phaseOver', { n: NAME[state.winner] }), 4000); if (lesson < 0) trackFinish(); }
+  if (state.stage === 'over') { if (lesson < 0) { trackFinish(); gameOver(); } else flash(_t('phaseOver', { n: NAME[state.winner] }), 4000); }
   else if (f.some((l) => l.includes('geslagen'))) flash(_t('fHit'));
   else if (f.some((l) => l.includes('vervalt') || l.includes('kan niet') || l.includes('4e dubbel'))) flash(_t('fTurnOver'));
   else if (f.some((l) => l.includes('Tric Trac'))) flash(_t('fTricTrac'));
@@ -1019,8 +1079,33 @@ function afterLog(n) {
 function doMove(m) {
   const before = state, p = before.current;
   state = play(state, m);
-  if (state.bar[3 - p] > before.bar[3 - p]) moveMesh(3 - p, m.to, 'bar');
-  moveMesh(p, m.from, m.to);
+  const hit = state.bar[3 - p] > before.bar[3 - p];
+  if (hit) moveMesh(3 - p, m.to, 'bar', '');
+  if (curTurn.p !== p) { prevTurn = curTurn; curTurn = { p, moves: [] }; }
+  curTurn.moves.push({ from: m.from, to: m.to });
+  moveMesh(p, m.from, m.to, hit ? 'hit' : 'tick');
+}
+// ---------- Laatste zet: dunne gouden bogen laten zien waar de stenen vandaan kwamen en heen gingen ----------
+let curTurn = { p: 0, moves: [] }, prevTurn = { p: 0, moves: [] }, trailKey = '';
+const trail = new THREE.Group(); scene.add(trail);
+const trailMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.8, depthWrite: false });
+const trailFrom = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
+function showTrail() {
+  const t = curTurn.p && curTurn.p !== state.current ? curTurn : prevTurn.p && prevTurn.p !== state.current ? prevTurn : null;
+  const key = t && state.stage !== 'rolloff' ? t.p + JSON.stringify(t.moves) : '';
+  if (key === trailKey) return; trailKey = key;
+  for (const c of [...trail.children]) { c.geometry.dispose(); trail.remove(c); }
+  if (!key) return;
+  for (const mv of t.moves) {
+    const a = slot(t.p, mv.from, 0).pos.clone(), b = slot(t.p, mv.to, 0).pos.clone();
+    a.y = b.y = 0.45;
+    const mid = a.clone().lerp(b, 0.5); mid.y += Math.min(2.2, 0.6 + a.distanceTo(b) * 0.12);
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.05, 6, false), trailMat); tube.renderOrder = 5; trail.add(tube);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 12), trailMat); head.position.copy(b); head.renderOrder = 5;
+    head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), curve.getTangent(1).normalize()); trail.add(head);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.47, 24), trailFrom); ring.rotation.x = -Math.PI / 2; ring.position.copy(a); ring.position.y = 0.04; trail.add(ring);
+  }
 }
 function playMove(m) {
   netSend({ t: 'move', m, n: selCount });
@@ -1299,7 +1384,7 @@ function botTick() {
     selCount = 1; selected = m.from; playMove(m);
   });
 }
-document.getElementById('undoBtn').addEventListener('click', () => { if (history.length) { state = history.pop(); rebuildFromState(); autoSelect(); refresh(); } });
+document.getElementById('undoBtn').addEventListener('click', () => { if (history.length) { if (curTurn.p === state.current) curTurn.moves.pop(); state = history.pop(); rebuildFromState(); autoSelect(); refresh(); } });
 const askEl = document.getElementById('ask');
 function showAsk(p) {
   document.getElementById('askText').textContent = _t('askText', { n: NAME[p], i: tries[p], a: state.dice[0], b: state.dice[1] });
@@ -1316,7 +1401,7 @@ document.getElementById('askNo').addEventListener('click', () => {
   state = preRoll; dice.forEach((d) => (d.visible = false)); autoSelect(); refresh();
   flash(_t('fAgain'), 1200);
 });
-function resetGame() { firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
+function resetGame() { curTurn = { p: 0, moves: [] }; prevTurn = { p: 0, moves: [] }; gameRecorded = false; winBox.hidden = true; firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
 document.getElementById('newBtn').addEventListener('click', () => {
   if (net) { if (net.me !== 1) return flash(_t('netOnlyHost'), 2000); netSend({ t: 'new' }); resetGame(); return; }
   openPicker(true);
@@ -1341,6 +1426,66 @@ function doResign(p) {
   trackFinish(); choosing = 0; askEl.hidden = true;
   state = { ...state, stage: 'over', winner: 3 - p, queue: [], log: [...state.log, `${NAME[p]} geeft op. ${NAME[3 - p]} wint!`] };
   history = []; selected = null; refresh(); flash(_t('resignDone', { a: NAME[p], b: NAME[3 - p] }), 4000);
+  if (lesson < 0) setTimeout(gameOver, 1200);
+}
+// ---------- Scorebord (op dit toestel) en feest bij winst ----------
+let gameRecorded = false;
+const winBox = document.getElementById('winBox');
+function loadScore() { try { return JSON.parse(localStorage.getItem('tt-score') || '{}') || {}; } catch (e) { return {}; } }
+// vanuit wie wordt geteld: in de buurt jezelf, anders speler 1
+const meP = () => (net ? net.me : 1);
+function oppKey() { const o = 3 - meP(); return net ? 'net:' + NAME[o] : opp === 'human' ? 'local:' + NAME[2] : 'bot:' + opp; }
+function oppLabel(k) { const [t, v] = [k.slice(0, k.indexOf(':')), k.slice(k.indexOf(':') + 1)];
+  return t === 'bot' ? `${_t('botName')} · ${_t(v)}` : t === 'net' ? `${v} · ${_t('scoreNear')}` : `${v} · ${_t('scoreHere')}`; }
+function recordResult() {
+  if (gameRecorded || state.stage !== 'over') return null; gameRecorded = true;
+  const sc = loadScore(), k = oppKey(), r = (sc[k] ||= { w: 0, l: 0 });
+  if (state.winner === meP()) r.w++; else r.l++;
+  try { localStorage.setItem('tt-score', JSON.stringify(sc)); } catch (e) {}
+  return r;
+}
+function renderScore() {
+  const sc = loadScore(), ks = Object.keys(sc);
+  document.getElementById('scoreList').innerHTML = ks.length ? ks.map((k) => `<div><b>${esc(oppLabel(k))}</b><span>${_t('scoreWL', { w: sc[k].w, l: sc[k].l })}</span></div>`).join('') : `<small class="soft">${_t('scoreNone')}</small>`;
+}
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function gameOver() {
+  if (state.stage !== 'over' || !winBox.hidden) return;
+  const r = recordResult() || loadScore()[oppKey()] || { w: 0, l: 0 }, w = state.winner;
+  const humanWon = net ? w === net.me : !isBot(w);
+  document.getElementById('winEmb').src = `assets/emblem_${choice[w]}_black.png`;
+  document.getElementById('winTitle').textContent = _t('phaseOver', { n: NAME[w] });
+  document.getElementById('winScore').textContent = _t('scoreVs', { a: NAME[meP()], b: NAME[3 - meP()], w: r.w, l: r.l });
+  winBox.hidden = false;
+  for (const c of winBox.querySelectorAll('.confetti')) c.remove();
+  if (humanWon) { SND.win(); const cols = ['#ffd23f', '#2bff88', '#ff2a48', '#ffffff', '#7fd8ff'];
+    for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'confetti';
+      c.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-duration:${2.2 + Math.random() * 2}s;animation-delay:${Math.random() * 0.8}s;--dx:${(Math.random() - 0.5) * 160}px;--r:${(Math.random() - 0.5) * 1440}deg`;
+      winBox.appendChild(c); } }
+  else SND.lose();
+}
+document.getElementById('winClose').addEventListener('click', () => { winBox.hidden = true; });
+document.getElementById('winAgain').addEventListener('click', () => {
+  winBox.hidden = true;
+  if (net) { if (net.me !== 1) return flash(_t('netOnlyHost'), 2000); netSend({ t: 'new' }); resetGame(); return; }
+  resetGame(); trackStart(opp === 'human' ? 'local' : 'bot-' + opp); tip('start');
+});
+// ---------- Spel bewaren: sluit je de app, dan ga je later verder ----------
+let resumed = false;
+function saveGame() {
+  if (!started || lesson >= 0 || net) return;
+  try {
+    if (state.stage === 'over') { localStorage.removeItem('tt-save'); return; }
+    localStorage.setItem('tt-save', JSON.stringify({ v: 1, state: { ...state, log: state.log.slice(-30) }, preRoll: choosing ? preRoll : null, firstDone, tries, choosing, lastThrower, lastWasRollOff, opp, curTurn, prevTurn, mode: gameMode }));
+  } catch (e) {}
+}
+function loadSave() {
+  let g = null; try { g = JSON.parse(localStorage.getItem('tt-save') || 'null'); } catch (e) {}
+  if (!g || g.v !== 1 || !g.state || g.state.stage === 'over') return false;
+  state = g.state; preRoll = g.preRoll; firstDone = g.firstDone; tries = g.tries; choosing = g.choosing || 0; lastThrower = g.lastThrower || 0; lastWasRollOff = !!g.lastWasRollOff;
+  if (g.opp === 'human' || LEVELS[g.opp]) opp = g.opp;
+  curTurn = g.curTurn || curTurn; prevTurn = g.prevTurn || prevTurn; gameMode = g.mode || ''; history = [];
+  return (resumed = true);
 }
 
 // ---------- Samen spelen in de buurt (2 toestellen, rechtstreeks) ----------
@@ -1468,7 +1613,7 @@ pick.addEventListener('click', (e) => {
 function openPicker(resets) {
   pickerResets = resets;
   goBtn.textContent = MODEL ? (resets ? _t('start') : _t('cont')) : _t('boardLoading');
-  renderPicker(); pick.hidden = false; goBtn.focus();
+  renderPicker(); renderScore(); pick.hidden = false; goBtn.focus();
 }
 document.getElementById('optTips').addEventListener('change', (e) => { tipsOn = e.target.checked; if (tipsOn) { tipSeen = {}; try { localStorage.removeItem('tt-tips-seen'); } catch (x) {} } try { localStorage.setItem('tt-tips', tipsOn ? 'on' : 'off'); } catch (x) {} });
 document.getElementById('optGuide').addEventListener('change', (e) => { guideOn = e.target.checked; try { localStorage.setItem('tt-guide', guideOn ? 'on' : 'off'); } catch (x) {} updateHint(); });
@@ -1484,8 +1629,10 @@ function startGame() {
   document.querySelector('#card1 .name').textContent = NAME[1]; document.querySelector('#card2 .name').textContent = NAME[2]; if (net) setNetNames();
   botPlan = []; clearTimeout(botTimer); botTimer = null;
   updateAvatars(); buildPieces();
-  if (pickerResets || !started) { resetGame(); if (!net) trackStart(opp === 'human' ? 'local' : 'bot-' + opp); } else { rebuildFromState(); autoSelect(); refresh(); }
+  const wasResumed = resumed && !pickerResets && !started; resumed = false;
+  if (pickerResets || (!started && !wasResumed)) { resetGame(); if (!net) trackStart(opp === 'human' ? 'local' : 'bot-' + opp); } else { rebuildFromState(); autoSelect(); refresh(); }
   started = true; pick.hidden = true; refresh();
+  if (wasResumed) { if (state.stage === 'move' && state.dice[0]) throwDice(state.dice[0], state.dice[1], state.current); if (choosing) showAsk(choosing); }
   if (state.stage === 'rolloff') tip('start');
 }
 goBtn.addEventListener('click', () => { if (MODEL) startGame(); else pendingStart = true; });
@@ -1513,14 +1660,22 @@ function setOrient() {
   scene.traverse((o) => { if (o.userData.label) o.rotation.set(-Math.PI / 2, 0, rz); });
   for (const p of [1, 2]) for (const m of meshes[p]) if (m.userData.body) m.userData.body.rotation.y = isPortrait ? Math.PI / 2 : 0;
 }
+const coverTop = [document.getElementById('tipCard'), document.getElementById('lessonCard')], coverBot = [document.getElementById('ask')];
+function freeRect() {
+  const m = midEl.getBoundingClientRect(); let top = m.top, bot = m.bottom;
+  for (const el of coverTop) if (!el.hidden && el.offsetHeight) top = Math.max(top, el.getBoundingClientRect().bottom + 4);
+  for (const el of coverBot) if (!el.hidden && el.offsetHeight) bot = Math.min(bot, el.getBoundingClientRect().top - 4);
+  if (bot - top < m.height * 0.45) { top = m.top; bot = m.bottom; } // te weinig plek: dan toch over het bord
+  return { left: m.left, width: m.width, top, height: bot - top, mid: m };
+}
 function fitCamera(force) {
   if (force === true) userCam = false;
-  const W = stage.clientWidth, H = stage.clientHeight, r = midEl.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+  const W = stage.clientWidth, H = stage.clientHeight, r = freeRect(), sr = stage.getBoundingClientRect();
   const mx = r.left - sr.left + r.width / 2, my = r.top - sr.top + r.height / 2;
   camera.aspect = W / H; camera.clearViewOffset();
   camera.setViewOffset(W, H, W / 2 - mx, H / 2 - my, W, H); camera.updateProjectionMatrix();
   // staand scherm (hoger dan breed): bord een kwartslag gedraaid, zodat het de hele breedte vult; bakjes onderaan
-  const portrait = r.height > r.width * 1.05;
+  const portrait = r.mid.height > r.mid.width * 1.05;
   if (portrait !== isPortrait) { isPortrait = portrait; userCam = false; setOrient(); }
   const az = portrait ? Math.PI / 2 : 0;
   controls.minAzimuthAngle = controls.maxAzimuthAngle = az;
@@ -1540,6 +1695,7 @@ function resize() {
   drawBg(); fitCamera(); kick();
 }
 const ro = new ResizeObserver(resize); ro.observe(stage); ro.observe(midEl);
+for (const el of [...coverTop, ...coverBot]) ro.observe(el);
 // alles wat op het scherm verandert (status, beurt, knoppen) laat het bord even opnieuw tekenen
 new MutationObserver(() => kick(400)).observe(document.querySelector('.app'), { subtree: true, childList: true, characterData: true, attributes: true });
 
@@ -1555,9 +1711,9 @@ function tick() {
     const a = m.userData.anim;
     if (a && !reduce) {
       a.t += dt / a.dur; const t = Math.min(a.t, 1), e = ease(t);
-      m.position.lerpVectors(a.from, a.to, e); m.position.y += Math.sin(Math.PI * t) * 0.9;
+      m.position.lerpVectors(a.from, a.to, e); m.position.y += Math.sin(Math.PI * t) * (a.hop ?? 0.9);
       m.quaternion.slerpQuaternions(a.qf, a.qt, e);
-      if (t >= 1) m.userData.anim = null;
+      if (t >= 1) { m.userData.anim = null; if (a.snd === 'tick') SND.tick(); else if (a.snd === 'hit') SND.hit(); }
       moving = true;
     } else {
       m.userData.anim = null;
@@ -1571,7 +1727,7 @@ function tick() {
     const a = d.userData.anim; if (!a) continue;
     moving = true;
     a.t += dt / a.dur; const t = Math.min(reduce ? 1 : a.t, 1), e = ease(t);
-    d.position.lerpVectors(a.from, a.to, e); d.position.y = a.to.y + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 1.4;
+    d.position.lerpVectors(a.from, a.to, e); d.position.y = a.to.y + Math.abs(Math.sin(t * Math.PI * 3)) * (1 - t) * 1.0;
     const spin = new THREE.Quaternion().setFromEuler(new THREE.Euler(a.spin.x * (1 - e), a.spin.y * (1 - e), a.spin.z * (1 - e)));
     d.quaternion.copy(a.qt).premultiply(spin);
     if (t >= 1) { d.quaternion.copy(a.qt); d.position.copy(a.to); d.userData.anim = null; }
@@ -1618,7 +1774,12 @@ langSel.addEventListener('change', () => {
   refresh();
 });
 applyStatic(); renderQuick(); renderRules(); setNetNames();
-updateAvatars(); openPicker(true); resize(); refresh();
+const hadSave = loadSave();
+updateAvatars(); openPicker(!hadSave); resize(); refresh();
+// geluidsknop
+const sndBtn = document.getElementById('sndBtn');
+sndBtn.classList.toggle('off', !SND.on);
+sndBtn.addEventListener('click', () => { SND.set(!SND.on); sndBtn.classList.toggle('off', !SND.on); if (SND.on) SND.tick(); flash(_t(SND.on ? 'soundOn' : 'soundOff'), 1100); });
 tick();
 }
 
