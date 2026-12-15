@@ -95,6 +95,18 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 .quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
 .quick button{min-height:32px;padding:0 10px;font-size:13px;font-weight:500}
 .chat form{display:flex;gap:6px;padding:0 10px 10px}
+.chat header .hb{display:flex;gap:6px}
+.chat header button.on{border-color:var(--r);color:#ffb3bd}
+.mic{min-width:46px;min-height:42px;padding:0;display:none;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}
+.mic svg{width:20px;height:20px;fill:currentColor;pointer-events:none}
+.chat.net .mic{display:grid}
+.mic.rec{background:var(--r);color:#fff;animation:recp 1s infinite}
+.mic.cancel{background:#555}
+@keyframes recp{50%{box-shadow:0 0 0 6px rgba(255,42,72,.35)}}
+.chat li .vplay{min-height:30px;padding:0 10px;font-size:13px;display:inline-flex;gap:6px;align-items:center}
+.chat .recbar{display:none;padding:0 14px 8px;font-size:12px;color:#ffb3bd}
+.chat .recbar.show{display:block}
+@media (max-width:700px),(max-height:500px){.quick{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.quick button{flex:none}}
 .chat input{flex:1;font:inherit;font-size:16px;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:12px;padding:0 12px;min-height:42px}
 .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:9px;background:var(--r);font-size:11px;margin-left:6px}
 .badge:empty{display:none}
@@ -390,10 +402,11 @@ button[hidden]{display:none!important}
 </div>
 
 <div class="glass chat" id="chat" role="dialog" aria-label="Chat">
-  <header><span data-i18n="chat">Chat</span> <small style="color:var(--soft);font-weight:400" data-i18n="chatSub">lokaal, online volgt</small><button id="chatClose" aria-label="Sluiten" data-i18n="close" data-i18n-title="close">Sluit</button></header>
+  <header><span data-i18n="chat">Chat</span> <small style="color:var(--soft);font-weight:400" data-i18n="chatSub">met je tegenstander</small><span class="hb"><button id="chatMute" type="button" data-i18n="mute">Dempen</button><button id="chatClose" aria-label="Sluiten" data-i18n="close" data-i18n-title="close">Sluit</button></span></header>
   <ul id="chatList"><li class="sys" data-i18n="chatSys">Berichten blijven op dit apparaat zolang online spelen nog niet gebouwd is.</li></ul>
   <div class="quick" id="quick"></div>
-  <form id="chatForm"><input id="chatIn" maxlength="200" placeholder="Typ een bericht" data-i18n-ph="chatPh" autocomplete="off"><button data-i18n="send">Stuur</button></form>
+  <div class="recbar" id="recBar"></div>
+  <form id="chatForm"><input id="chatIn" maxlength="200" placeholder="Typ een bericht" data-i18n-ph="chatPh" autocomplete="off"><button type="button" class="mic" id="micBtn" aria-label="Microfoon" data-i18n-title="voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 6-6.9z"/></svg></button><button data-i18n="send">Stuur</button></form>
 </div>
 
 <script type="module">
@@ -1172,6 +1185,7 @@ function doRoll() {
         if (tries[p] < 3) { choosing = p; showAsk(p); refresh(); return; }
         firstDone[p] = true; flash(_t('fThird'), 2000);
       }
+      botReact(p, a, b);
       autoSelect(); afterLog(n); refresh();
     }, 1050);
   }
@@ -1462,6 +1476,7 @@ function gameOver() {
   document.getElementById('winTitle').textContent = _t('phaseOver', { n: NAME[w] });
   document.getElementById('winScore').textContent = _t('scoreVs', { a: NAME[meP()], b: NAME[3 - meP()], w: r.w, l: r.l });
   winBox.hidden = false;
+  if (!net && opp !== 'human') botSay(isBot(w) ? 5 : (Math.random() < 0.5 ? 6 : 0), 1500);
   for (const c of winBox.querySelectorAll('.confetti')) c.remove();
   if (humanWon) { SND.win(); const cols = ['#ffd23f', '#2bff88', '#ff2a48', '#ffffff', '#7fd8ff'];
     for (let i = 0; i < 70; i++) { const c = document.createElement('i'); c.className = 'confetti';
@@ -1508,7 +1523,6 @@ function netApply(msg) {
     else if (msg.t === 'ask') document.getElementById(msg.yes ? 'askYes' : 'askNo').click();
     else if (msg.t === 'resign') doResign(msg.p);
     else if (msg.t === 'new') resetGame();
-    else if (msg.t === 'chat') addMsg(String(msg.text).slice(0, 200), 3 - net.me);
   } finally { netApplying = false; }
 }
 function netDrain() { while (netQueue.length && !busy) netApply(netQueue.shift()); if (netQueue.length) setTimeout(netDrain, 300); }
@@ -1525,6 +1539,7 @@ function netOpen(ch, me) {
       netStartGame();
       return;
     }
+    if (msg.t === 'chat' || msg.t === 'vc') return chatIn(msg);
     if (net.dice) netApply(msg);
   };
   ch.onclose = () => { if (!net) return; net = null; flash(_t('netLost'), 3000); setNetNames(); refresh(); };
@@ -1535,6 +1550,7 @@ function setNetNames() {
   // bij samen spelen: jouw naam (veld speler 1 op dit toestel) voor jouw kleur, de naam van de ander voor de andere kleur
   if (net) { NAME[net.me] = PROFILE.names[1]; NAME[3 - net.me] = net.other && net.other.name ? cleanName(net.other.name, 'Speler ' + (3 - net.me)) : (3 - net.me === 1 ? 'Lion Soldier' : 'Queen Mari'); }
   else { NAME[1] = PROFILE.names[1]; NAME[2] = opp === 'human' ? PROFILE.names[2] : `${_t('botName')} · ${_t(opp)}`; }
+  chat.classList.toggle('net', !!net);
   for (const p of [1, 2]) document.querySelector(`#card${p} .name`).textContent = NAME[p] + (net && net.me === p ? ` (${_t('netYou')})` : '');
 }
 function netStartGame() {
@@ -1752,14 +1768,116 @@ function tick() {
   if (lite) renderer.render(scene, camera); else composer.render();
 }
 
-// Chat (lokaal)
+// ---------- Chat: standaardteksten, zelf typen en ingesproken berichten ----------
+// Standaardteksten gaan als nummer over de lijn, zodat de ander ze in zijn eigen taal ziet.
 const chat = document.getElementById('chat'), list = document.getElementById('chatList'), badge = document.getElementById('badge');
-function addMsg(text, p) { const li = document.createElement('li'); li.className = 'p' + p; li.textContent = text; list.appendChild(li); list.scrollTop = list.scrollHeight; if (!chat.classList.contains('open')) badge.textContent = (+badge.textContent || 0) + 1; }
+const QEMO = ['👍', '😂', '😮', '🙏', '🦁'], VOICE_MAX = 30;
+let chatMuted = false; try { chatMuted = localStorage.getItem('tt-chatmute') === '1'; } catch (e) {}
+const quickText = (i) => { const q = _t('quick'); return i < q.length ? q[i] : QEMO[i - q.length] || ''; };
+const myP = () => net ? net.me : state.current || 1;
+function buzz() { try { if (navigator.vibrate) navigator.vibrate(70); } catch (e) {} }
+function addMsg(text, p, incoming) {
+  const li = document.createElement('li'); li.className = 'p' + p;
+  if (text instanceof Node) li.appendChild(text); else li.textContent = text;
+  list.appendChild(li); while (list.children.length > 80) list.children[1].remove();
+  list.scrollTop = list.scrollHeight;
+  if (incoming) buzz();
+  if (!chat.classList.contains('open')) badge.textContent = (+badge.textContent || 0) + 1;
+  return li;
+}
+function sendQuick(i) { addMsg(quickText(i), myP()); netSend({ t: 'chat', q: i }); }
+// bericht van het andere toestel
+const vcParts = {};
+function chatIn(msg) {
+  const from = 3 - net.me;
+  if (msg.t === 'chat') {
+    if (Number.isInteger(msg.q) && msg.q >= 0) return addMsg(quickText(msg.q), from, true);
+    if (chatMuted) return;
+    return addMsg(String(msg.text || '').slice(0, 200), from, true);
+  }
+  // spraakbericht in stukjes: {t:'vc', id, i, n, d, m, s}
+  if (!msg.id || !(msg.n > 0) || msg.n > 40) return;
+  const v = vcParts[msg.id] || (vcParts[msg.id] = { got: 0, d: [] });
+  if (v.d[msg.i] == null) { v.d[msg.i] = String(msg.d || ''); v.got++; }
+  if (v.got < msg.n) return;
+  delete vcParts[msg.id];
+  if (chatMuted) return;
+  try { const bin = atob(v.d.join('')), u8 = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+    addMsg(voiceEl(new Blob([u8], { type: String(msg.m || 'audio/webm') }), Math.min(VOICE_MAX, +msg.s || 0)), from, true); } catch (e) {}
+}
+// afspeelknop voor een spraakbericht
+function voiceEl(blob, secs) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'vplay';
+  const label = () => `▶ ${_t('voice')} · 0:${String(Math.round(secs)).padStart(2, '0')}`;
+  b.textContent = label(); let au = null;
+  b.addEventListener('click', () => {
+    if (au && !au.paused) { au.pause(); au.currentTime = 0; b.textContent = label(); return; }
+    if (!au) { au = new Audio(URL.createObjectURL(blob)); au.onended = () => { b.textContent = label(); }; }
+    au.play().then(() => { b.textContent = `■ ${_t('voice')}`; }).catch(() => flash(_t('micNo'), 2500));
+  });
+  return b;
+}
+function sendVoice(blob, secs) {
+  addMsg(voiceEl(blob, secs), myP());
+  blob.arrayBuffer().then((buf) => {
+    const u8 = new Uint8Array(buf); let bin = ''; for (let k = 0; k < u8.length; k += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(k, k + 0x8000));
+    const all = btoa(bin), size = 15000, n = Math.ceil(all.length / size), id = Math.random().toString(36).slice(2, 10);
+    for (let i = 0; i < n; i++) netSend({ t: 'vc', id, i, n, d: all.slice(i * size, (i + 1) * size), m: blob.type, s: Math.round(secs) });
+  });
+}
+// microfoon: ingedrukt houden = opnemen, loslaten = sturen, wegschuiven = stoppen, na 30 seconden vanzelf sturen
+const mic = document.getElementById('micBtn'), recBar = document.getElementById('recBar');
+let rec = null;
+function recUi() {
+  mic.classList.toggle('rec', !!rec && !rec.cancel); mic.classList.toggle('cancel', !!rec && rec.cancel);
+  recBar.classList.toggle('show', !!rec);
+  if (rec) { const t = Math.min(VOICE_MAX, Math.floor((Date.now() - rec.t0) / 1000)); recBar.textContent = rec.cancel ? _t('micCancel') : _t('micRec', { s: `0:${String(t).padStart(2, '0')} / 0:${VOICE_MAX}` }); }
+}
+function recStop(send) {
+  if (!rec) return; const r = rec; rec = null; clearInterval(r.timer); recUi();
+  r.send = send && !r.cancel && Date.now() - r.t0 > 600;
+  if (r.mr && r.mr.state !== 'inactive') r.mr.stop(); else r.stream && r.stream.getTracks().forEach((x) => x.stop());
+}
+mic.addEventListener('contextmenu', (e) => e.preventDefault());
+mic.addEventListener('pointerdown', async (e) => {
+  e.preventDefault(); if (rec || !net) return;
+  try { mic.setPointerCapture(e.pointerId); } catch (x) {}
+  if (!navigator.mediaDevices || !window.MediaRecorder) return flash(_t('micNo'), 3000);
+  const r = rec = { t0: Date.now(), x: e.clientX, y: e.clientY, cancel: false, chunks: [] }; recUi();
+  let stream; const asked = Date.now();
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (x) { if (rec === r) { rec = null; recUi(); } return flash(_t('micNo'), 3000); }
+  r.stream = stream;
+  // eerste keer: de toestemmingsvraag onderbreekt het indrukken
+  if (rec !== r) { stream.getTracks().forEach((x) => x.stop()); if (Date.now() - asked > 800) flash(_t('micHold'), 2500); return; }
+  const type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm', 'audio/ogg;codecs=opus'].find((m) => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
+  let mr; try { mr = new MediaRecorder(stream, type ? { mimeType: type, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); } catch (x) { mr = new MediaRecorder(stream); }
+  r.mr = mr; r.t0 = Date.now();
+  mr.ondataavailable = (ev) => { if (ev.data && ev.data.size) r.chunks.push(ev.data); };
+  mr.onstop = () => { stream.getTracks().forEach((x) => x.stop()); if (r.send && r.chunks.length) sendVoice(new Blob(r.chunks, { type: mr.mimeType || type || 'audio/webm' }), (Date.now() - r.t0) / 1000); };
+  mr.start();
+  r.timer = setInterval(() => { recUi(); if (Date.now() - r.t0 >= VOICE_MAX * 1000) recStop(true); }, 250);
+});
+mic.addEventListener('pointermove', (e) => { if (rec) { const c = Math.hypot(e.clientX - rec.x, e.clientY - rec.y) > 70; if (c !== rec.cancel) { rec.cancel = c; recUi(); } } });
+mic.addEventListener('pointerup', () => { if (rec && Date.now() - rec.t0 < 400 && rec.mr) flash(_t('micHold'), 2000); recStop(true); });
+mic.addEventListener('pointercancel', () => recStop(false));
+// dempen: getypte en ingesproken berichten van de ander verbergen; standaardteksten komen nog door
+const muteBtn = document.getElementById('chatMute');
+function renderMute() { muteBtn.textContent = _t(chatMuted ? 'unmute' : 'mute'); muteBtn.classList.toggle('on', chatMuted); }
+muteBtn.addEventListener('click', () => { chatMuted = !chatMuted; try { localStorage.setItem('tt-chatmute', chatMuted ? '1' : '0'); } catch (e) {} renderMute(); if (chatMuted) { const li = addMsg(_t('mutedSys'), 0); li.className = 'sys'; } });
 document.getElementById('chatBtn').addEventListener('click', () => { chat.classList.toggle('open'); badge.textContent = ''; });
 document.getElementById('chatClose').addEventListener('click', () => chat.classList.remove('open'));
-document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) { addMsg(v, net ? net.me : state.current || 1); netSend({ t: 'chat', text: v }); } i.value = ''; });
-const renderQuick = () => document.getElementById('quick').innerHTML = _t('quick').map((q) => `<button type="button">${q}</button>`).join('');
-document.getElementById('quick').addEventListener('click', (e) => { if (e.target.tagName === 'BUTTON') { addMsg(e.target.textContent, net ? net.me : state.current || 1); netSend({ t: 'chat', text: e.target.textContent }); } });
+document.getElementById('chatForm').addEventListener('submit', (e) => { e.preventDefault(); const i = document.getElementById('chatIn'), v = i.value.trim(); if (v) { addMsg(v, myP()); netSend({ t: 'chat', text: v }); } i.value = ''; });
+const renderQuick = () => { document.getElementById('quick').innerHTML = [..._t('quick'), ...QEMO].map((q, i) => `<button type="button" data-q="${i}">${q}</button>`).join(''); renderMute(); };
+document.getElementById('quick').addEventListener('click', (e) => { if (e.target.dataset && e.target.dataset.q != null) sendQuick(+e.target.dataset.q); });
+// de bot zegt af en toe iets
+function botSay(i, ms = 700) { if (net || opp === 'human' || lesson >= 0) return; setTimeout(() => { if (!net && opp !== 'human') addMsg(quickText(i), 2, true); }, ms); }
+function botReact(p, a, b) {
+  if (net || opp === 'human' || lesson >= 0) return;
+  const tt = a + b === 3 && a !== b, dbl = a === b;
+  if (isBot(p)) { if (tt && Math.random() < 0.7) botSay(3); else if (dbl && Math.random() < 0.4) botSay(7); }
+  else if ((tt || dbl) && Math.random() < 0.35) botSay(Math.random() < 0.5 ? 1 : 0);
+}
 
 window.__tt = { project(x, z) { const v = new THREE.Vector3(x, 0, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }, ptX, FZ, TRAYX, TRW, state: () => state, started: () => started,
   // controle: hoeveel ogen liggen boven als de steen op waarde v valt
