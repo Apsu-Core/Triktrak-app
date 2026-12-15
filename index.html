@@ -113,6 +113,11 @@ button:focus-visible{outline:2px solid var(--y);outline-offset:2px}
 /* Startscherm: embleem kiezen */
 .pick{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45)}
 .pick[hidden]{display:none}
+.age{z-index:9;background:rgba(0,0,0,.8)}
+.age .box{width:min(440px,100%);text-align:center;align-items:center}
+.age .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.age .row button{min-height:46px;padding:0 20px;font-weight:700}
+.age .big{font-size:44px;font-weight:800;color:var(--y,#ffd23f)}
 .pick .box{width:min(760px,100%);max-height:100%;overflow:auto;padding:20px clamp(14px,3vw,28px);display:flex;flex-direction:column;gap:16px}
 .pick h1{margin:0;font-size:clamp(22px,3.4vw,32px);line-height:1.05;font-weight:800}
 .pick p{margin:0;color:var(--soft)}
@@ -375,6 +380,7 @@ button[hidden]{display:none!important}
 <div class="glass ask confirm" id="iosHelp" hidden><b data-i18n="iosHelp">Installeren op iPhone of iPad</b><button id="iosOk" data-i18n="ok">Begrepen</button></div>
 <div class="glass ask confirm" id="resignAsk" hidden><b id="resignText">Wil je opgeven?</b><button class="yes" id="resignYes" data-i18n="resignYes">Ja, opgeven</button><button id="resignNo" data-i18n="resignNo">Nee, verder spelen</button></div>
 
+<div class="pick age" id="age" role="dialog" aria-modal="true" aria-labelledby="ageTitle" hidden><div class="glass box"><div class="big">18+</div><h1 id="ageTitle" data-i18n="ageT">Alleen voor volwassenen</h1><p id="ageText" data-i18n="ageQ">Dit spel is voor spelers van 18 jaar en ouder. Ben je 18 of ouder?</p><div class="row" id="ageRow"><button id="ageYes" data-i18n="ageYes">Ja, ik ben 18+</button><button id="ageNo" data-i18n="ageNo">Nee</button></div></div></div>
 <div class="pick" id="pick" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
   <div class="glass box">
     <div class="lanrow"><h1 id="pickTitle" data-i18n="pickTitle">Kies je bord en embleem</h1><label class="lang"><span data-i18n="langLabel">Taal</span> <select id="langSel"></select></label></div>
@@ -1900,6 +1906,11 @@ langSel.addEventListener('change', () => {
 applyStatic(); renderQuick(); renderRules(); setNetNames();
 const hadSave = loadSave();
 updateAvatars(); openPicker(!hadSave); resize(); refresh();
+// 18+: eenmalig bevestigen bij de eerste start
+(() => { const age = document.getElementById('age'); let ok = false; try { ok = localStorage.getItem('tt-18') === '1'; } catch (e) {}
+  if (ok) return; age.hidden = false; document.getElementById('ageYes').focus();
+  document.getElementById('ageYes').addEventListener('click', () => { try { localStorage.setItem('tt-18', '1'); } catch (e) {} age.hidden = true; goBtn.focus(); });
+  document.getElementById('ageNo').addEventListener('click', () => { const t = document.getElementById('ageText'); t.removeAttribute('data-i18n'); t.textContent = _t('ageSorry'); document.getElementById('ageRow').hidden = true; }); })();
 // geluidsknop
 const sndBtn = document.getElementById('sndBtn');
 sndBtn.classList.toggle('off', !SND.on);

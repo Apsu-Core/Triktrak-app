@@ -4,6 +4,7 @@
 export const LANGS = { en: 'English', nl: 'Nederlands', de: 'Deutsch', tr: 'Türkçe' };
 
 const nl = {
+  ageT: "Alleen voor volwassenen", ageQ: "Dit spel is voor spelers van 18 jaar en ouder. Ben je 18 of ouder?", ageYes: "Ja, ik ben 18+", ageNo: "Nee", ageSorry: "Sorry, dit spel is alleen voor volwassenen van 18 jaar en ouder.",
   privacy: 'Privacy: de app telt alleen anoniem hoe vaak hij gebruikt wordt (GoatCounter). Geen cookies, geen namen of persoonlijke gegevens. Je spel en namen blijven op je eigen toestel.',
   nameLabel: 'Naam', namePh1: 'Jouw naam', namePh2: 'Naam van speler 2',
   netSection: 'Samen spelen in de buurt', netHost: 'Spel maken', netJoin: 'Meedoen', netHint: 'Beide toestellen op hetzelfde wifi, of de ene telefoon zet zijn hotspot aan en de andere maakt daar verbinding mee.',
@@ -83,6 +84,7 @@ const nl = {
 };
 
 const de = {
+  ageT: "Nur für Erwachsene", ageQ: "Dieses Spiel ist für Spieler ab 18 Jahren. Bist du 18 oder älter?", ageYes: "Ja, ich bin 18+", ageNo: "Nein", ageSorry: "Sorry, dieses Spiel ist nur für Erwachsene ab 18 Jahren.",
   privacy: 'Datenschutz: die App zählt nur anonym, wie oft sie benutzt wird (GoatCounter). Keine Cookies, keine Namen oder persönlichen Daten. Spiel und Namen bleiben auf deinem Gerät.',
   nameLabel: 'Name', namePh1: 'Dein Name', namePh2: 'Name von Spieler 2',
   netSection: 'Zusammen spielen in der Nähe', netHost: 'Spiel erstellen', netJoin: 'Mitspielen', netHint: 'Beide Geräte im selben WLAN, oder ein Handy schaltet seinen Hotspot ein und das andere verbindet sich damit.',
@@ -162,6 +164,7 @@ const de = {
 };
 
 const en = {
+  ageT: "Adults only", ageQ: "This game is for players aged 18 and over. Are you 18 or older?", ageYes: "Yes, I am 18+", ageNo: "No", ageSorry: "Sorry, this game is only for adults aged 18 and over.",
   privacy: 'Privacy: the app only counts anonymously how often it is used (GoatCounter). No cookies, no names or personal data. Your game and names stay on your own device.',
   nameLabel: 'Name', namePh1: 'Your name', namePh2: 'Player 2 name',
   netSection: 'Play together nearby', netHost: 'Create game', netJoin: 'Join', netHint: 'Both devices on the same Wi-Fi, or one phone turns on its hotspot and the other connects to it.',
@@ -241,6 +244,7 @@ const en = {
 };
 
 const tr = {
+  ageT: "Sadece yetişkinler için", ageQ: "Bu oyun 18 yaş ve üzeri oyuncular içindir. 18 yaşında veya daha büyük müsün?", ageYes: "Evet, 18+ yaşındayım", ageNo: "Hayır", ageSorry: "Üzgünüz, bu oyun sadece 18 yaş ve üzeri yetişkinler içindir.",
   privacy: 'Gizlilik: uygulama sadece ne sıklıkla kullanıldığını anonim olarak sayar (GoatCounter). Çerez yok, isim veya kişisel veri yok. Oyunun ve isimler kendi cihazında kalır.',
   nameLabel: 'İsim', namePh1: 'Adın', namePh2: 'Oyuncu 2 adı',
   netSection: 'Yakında birlikte oyna', netHost: 'Oyun kur', netJoin: 'Katıl', netHint: 'İki cihaz aynı Wi-Fi ağında olsun, ya da bir telefon hotspotunu açsın ve diğeri ona bağlansın.',
