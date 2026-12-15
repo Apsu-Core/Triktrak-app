@@ -369,6 +369,7 @@ button[hidden]{display:none!important}
     <div class="col"><h2 data-i18n="help">Hulp</h2><div class="helps">
       <label class="tog"><input type="checkbox" id="optTips"> <span><b data-i18n="optTips">Tips tijdens het spel</b><small data-i18n="optTipsSub">Korte uitleg de eerste keer dat iets gebeurt</small></span></label>
       <label class="tog"><input type="checkbox" id="optGuide"> <span><b data-i18n="optGuide">Begeleider (oefenen)</b><small data-i18n="optGuideSub">Knop Tip laat de beste zet zien, met een reden</small></span></label>
+      <label class="tog"><input type="checkbox" id="optTrail"> <span><b data-i18n="optTrail">Laatste zet tegenstander tonen</b><small data-i18n="optTrailSub">Gele lijnen van waar naar waar de stenen gingen</small></span></label>
       <button type="button" class="rulesLink" id="pickRules" data-i18n="readRules">Spelregels lezen</button>
       <button type="button" class="rulesLink" id="pickLessons" data-i18n="lessonsBtn">Oefenlessen (6)</button>
     </div></div>
@@ -1089,12 +1090,13 @@ function doMove(m) {
 }
 // ---------- Laatste zet: dunne gouden bogen laten zien waar de stenen vandaan kwamen en heen gingen ----------
 let curTurn = { p: 0, moves: [] }, prevTurn = { p: 0, moves: [] }, trailKey = '';
+let trailOn = false; try { trailOn = localStorage.getItem('tt-trail') === 'on'; } catch (e) {}
 const trail = new THREE.Group(); scene.add(trail);
 const trailMat = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.8, depthWrite: false });
 const trailFrom = new THREE.MeshBasicMaterial({ color: '#ffd23f', transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide });
 function showTrail() {
   const t = curTurn.p && curTurn.p !== state.current ? curTurn : prevTurn.p && prevTurn.p !== state.current ? prevTurn : null;
-  const key = t && state.stage !== 'rolloff' ? t.p + JSON.stringify(t.moves) : '';
+  const key = trailOn && t && state.stage !== 'rolloff' ? t.p + JSON.stringify(t.moves) : '';
   if (key === trailKey) return; trailKey = key;
   for (const c of [...trail.children]) { c.geometry.dispose(); trail.remove(c); }
   if (!key) return;
@@ -1588,7 +1590,7 @@ let pickerResets = true;
 const OPTS = [['lion', 'assets/lion.gif'], ['leaf', 'assets/leaf.gif']];
 function renderPicker() {
   document.getElementById('name1').value = PROFILE.names[1]; document.getElementById('name2').value = PROFILE.names[2]; document.getElementById('name2').disabled = opp !== 'human';
-  document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn;
+  document.getElementById('optTips').checked = tipsOn; document.getElementById('optGuide').checked = guideOn; document.getElementById('optTrail').checked = trailOn;
   document.getElementById('oppts').innerHTML = [['human', _t('human'), _t('humanSub')], ...Object.keys(LEVELS).map((k) => [k, _t('botName') + ' ' + _t(k).toLowerCase(), _t(k + 'Sub')])].map(([k, label, sub]) => `<button type="button" class="bopt oopt" data-o="${k}" aria-pressed="${opp === k}">${label}<small>${sub}</small></button>`).join('');
   const themeSw = (t) => `background:repeating-linear-gradient(90deg,${t.lp} 0 9px,${t.dp} 9px 18px) top/100% 55% no-repeat,linear-gradient(90deg,transparent 46%,${t.bar} 46% 54%,transparent 54%),${t.field};box-shadow:inset 0 0 0 3px ${t.rim}`;
   document.getElementById('popts').innerHTML = Object.keys(PIECES).map((k) => { const c = PIECES[k] || ['#efe9dc', '#161616'];
@@ -1620,6 +1622,7 @@ function openPicker(resets) {
 }
 document.getElementById('optTips').addEventListener('change', (e) => { tipsOn = e.target.checked; if (tipsOn) { tipSeen = {}; try { localStorage.removeItem('tt-tips-seen'); } catch (x) {} } try { localStorage.setItem('tt-tips', tipsOn ? 'on' : 'off'); } catch (x) {} });
 document.getElementById('optGuide').addEventListener('change', (e) => { guideOn = e.target.checked; try { localStorage.setItem('tt-guide', guideOn ? 'on' : 'off'); } catch (x) {} updateHint(); });
+document.getElementById('optTrail').addEventListener('change', (e) => { trailOn = e.target.checked; try { localStorage.setItem('tt-trail', trailOn ? 'on' : 'off'); } catch (x) {} showTrail(); });
 function updateAvatars() {
   for (const p of [1, 2]) document.getElementById('ava' + p).src = `assets/emblem_${choice[p]}_${p === 1 ? 'black' : 'white'}.png`;
 }
