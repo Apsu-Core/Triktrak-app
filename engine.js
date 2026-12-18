@@ -8,7 +8,8 @@ const NAAM = { 1: 'Wit', 2: 'Zwart' };
 const plek = (x) => (x === 'reserve' ? 'naast bord' : x === 'bar' ? 'bar' : x === 'off' ? 'uit' : 'vak ' + x);
 const other = (p) => (p === P1 ? P2 : P1);
 
-function newGame() {
+// opts.exact: variant 'precies uitspelen' (alleen met het precieze aantal ogen)
+function newGame(opts = {}) {
   const board = [];
   for (let i = 0; i <= 25; i++) board.push({ owner: 0, count: 0 });
   return {
@@ -25,6 +26,7 @@ function newGame() {
     reroll: false,
     doubleCount: 0,
     winner: 0,
+    exact: !!opts.exact,
     log: [],
   };
 }
@@ -94,7 +96,7 @@ function movesForDie(s, p, d) {
     if (inHome(p, i)) {
       if (home) {
         const dist = distOff(p, i);
-        if (dist === d || (d > farthest && i === farthestPt)) res.push({ from: i, to: 'off', die: d });
+        if (dist === d || (!s.exact && d > farthest && i === farthestPt)) res.push({ from: i, to: 'off', die: d });
       }
       continue;
     }
@@ -103,7 +105,7 @@ function movesForDie(s, p, d) {
       if (canLand(s, p, to) && !(homeShut && inHome(p, to))) res.push({ from: i, to, die: d });
     } else if (home) {
       const dist = distOff(p, i);
-      if (dist === d || (d > farthest && i === farthestPt)) {
+      if (dist === d || (!s.exact && d > farthest && i === farthestPt)) {
         res.push({ from: i, to: 'off', die: d });
       }
     }

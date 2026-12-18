@@ -393,6 +393,7 @@ button[hidden]{display:none!important}
     </div></div>
     <div class="col"><h2 data-i18n="netSection">Samen spelen in de buurt</h2><div class="helps"><button type="button" class="rulesLink netbtn" id="netHostBtn" data-i18n="netHost">Spel maken</button><button type="button" class="rulesLink netbtn" id="netJoinBtn" data-i18n="netJoin">Meedoen</button><small class="soft" data-i18n="netHint">Beide toestellen op hetzelfde wifi</small></div></div>
     <div class="col"><h2 data-i18n="opponent">Tegenstander</h2><div class="bopts oppts" id="oppts"></div></div>
+    <div class="col"><h2 data-i18n="variant">Uitspelen</h2><div class="bopts gopts" id="vopts"></div></div>
     <div class="col"><h2 data-i18n="board">Bord</h2><div class="bopts" id="bopts"></div></div>
     <div class="col"><h2 data-i18n="pieces">Schijven en dobbelstenen</h2><div class="bopts" id="popts"></div></div>
     <div class="col"><h2 data-i18n="score">Scorebord</h2><div class="score" id="scoreList"></div></div>
@@ -1064,7 +1065,7 @@ function renderHud() {
     let st = state.current === p ? _t('yourTurn') : _t('wait');
     if (state.stage === 'rolloff') st = state.rolloff[p] ? _t('rolloffSt', { v: state.rolloff[p] }) : _t('rolloff');
     if (state.stage === 'over') st = state.winner === p ? _t('winner') : _t('loser');
-    document.getElementById('st' + p).textContent = `${st} · ${_t('stage' + playerPhase(state, p))}`;
+    document.getElementById('st' + p).textContent = `${st} · ${playerPhase(state, p) === 3 && state.exact ? _t('vExactOn').toLowerCase() : _t('stage' + playerPhase(state, p))}`;
     document.getElementById('m' + p).innerHTML = Array.from({ length: 15 }, (_, i) => `<i class="${i < state.off[p] ? 'on' : ''}"></i>`).join('');
     document.getElementById('ro' + p).innerHTML = state.rolloff[p] && (state.stage === 'rolloff' || lastWasRollOff) ? dieHtml(state.rolloff[p], 'p' + p) : '';
   }
@@ -1387,6 +1388,8 @@ document.getElementById('rulesLessons').addEventListener('click', () => startLes
 
 // ---------- Bot: speler 2 als computertegenstander ----------
 let opp = 'human', botTimer = null, botPlan = [];
+// Speelwijze uitspelen: 'free' (hogere steen mag verste schijf) of 'exact' (alleen precies)
+let variant = 'free'; try { if (localStorage.getItem('tt-variant') === 'exact') variant = 'exact'; } catch (e) {}
 try { const o = localStorage.getItem('tt-opp'); if (o === 'human' || LEVELS[o]) opp = o; } catch (e) {}
 function isBot(p) { if (net) return p !== net.me; return opp !== 'human' && p === 2 && lesson < 0; }
 function botTick() {
@@ -1426,7 +1429,7 @@ document.getElementById('askNo').addEventListener('click', () => {
   state = preRoll; dice.forEach((d) => (d.visible = false)); autoSelect(); refresh();
   flash(_t('fAgain'), 1200);
 });
-function resetGame() { curTurn = { p: 0, moves: [] }; prevTurn = { p: 0, moves: [] }; gameRecorded = false; winBox.hidden = true; firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame(); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
+function resetGame() { curTurn = { p: 0, moves: [] }; prevTurn = { p: 0, moves: [] }; gameRecorded = false; winBox.hidden = true; firstDone = { 1: false, 2: false }; tries = { 1: 0, 2: 0 }; choosing = 0; askEl.hidden = true; state = newGame({ exact: net ? !!net.exact : variant === 'exact' }); history = []; lastWasRollOff = false; lastThrower = 0; dice.forEach((d) => (d.visible = false)); rebuildFromState(); autoSelect(); refresh(); }
 document.getElementById('newBtn').addEventListener('click', () => {
   if (net) { if (net.me !== 1) return flash(_t('netOnlyHost'), 2000); netSend({ t: 'new' }); resetGame(); return; }
   openPicker(true);
@@ -1534,11 +1537,12 @@ function netApply(msg) {
 function netDrain() { while (netQueue.length && !busy) netApply(netQueue.shift()); if (netQueue.length) setTimeout(netDrain, 300); }
 function netOpen(ch, me) {
   const seed = (crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
-  net = { me, ch, seed, other: null, dice: null };
+  net = { me, ch, seed, other: null, dice: null, exact: variant === 'exact' }; // de maker (wit) bepaalt de speelwijze
   ch.onmessage = (e) => {
     let msg; try { msg = JSON.parse(e.data); } catch (x) { return; }
     if (msg.t === 'hello') {
       net.other = msg;
+      if (me === 2) net.exact = !!msg.exact;
       if (EMB[msg.emblem]) choice[3 - me] = msg.emblem;
       // stenen: het getal van de maker en dat van de ander samen; geen van beide bepaalt het alleen
       net.dice = NET.sharedDice(me === 1 ? net.seed : msg.seed, me === 1 ? msg.seed : net.seed);
@@ -1549,7 +1553,7 @@ function netOpen(ch, me) {
     if (net.dice) netApply(msg);
   };
   ch.onclose = () => { if (!net) return; net = null; flash(_t('netLost'), 3000); setNetNames(); refresh(); };
-  ch.send(JSON.stringify({ t: 'hello', seed, emblem: choice[me], name: PROFILE.names[1], pid: PROFILE.id }));
+  ch.send(JSON.stringify({ t: 'hello', seed, emblem: choice[me], name: PROFILE.names[1], pid: PROFILE.id, exact: variant === 'exact' }));
   netStatus(_t('netOk', { c: me === 1 ? _t('netWhite') : _t('netBlack') }));
 }
 function setNetNames() {
@@ -1617,6 +1621,7 @@ function renderPicker() {
   const themeSw = (t) => `background:repeating-linear-gradient(90deg,${t.lp} 0 9px,${t.dp} 9px 18px) top/100% 55% no-repeat,linear-gradient(90deg,transparent 46%,${t.bar} 46% 54%,transparent 54%),${t.field};box-shadow:inset 0 0 0 3px ${t.rim}`;
   document.getElementById('popts').innerHTML = Object.keys(PIECES).map((k) => { const c = PIECES[k] || ['#efe9dc', '#161616'];
     return `<button type="button" class="bopt popt" data-p="${k}" aria-pressed="${pieceTheme === k}"><span class="sw" style="background:radial-gradient(circle at 30% 50%,${c[0]} 0 15px,transparent 16px),radial-gradient(circle at 70% 50%,${c[1]} 0 15px,transparent 16px),#1a1a1a"></span>${_t('pc_' + k)}</button>`; }).join('');
+  document.getElementById('vopts').innerHTML = [['free', 'vFree'], ['exact', 'vExact']].map(([k, n]) => `<button type="button" class="bopt vopt" data-v="${k}" aria-pressed="${variant === k}">${_t(n)}<small>${_t(n + 'Sub')}</small></button>`).join('');
   document.getElementById('gopts').innerHTML = [['licht', 'gfxLite'], ['mooi', 'gfxNice']].map(([k, n]) => `<button type="button" class="bopt gopt" data-g="${k}" aria-pressed="${GFX === k}">${_t(n)}<small>${_t(n + 'Sub')}</small></button>`).join('');
   document.getElementById('bopts').innerHTML = BOARD_STYLES.map(([k]) => [k, _t(k), _t(k + 'Sub')]).map(([k, label, sub]) => `<button type="button" class="bopt" data-b="${k}" aria-pressed="${boardStyle === k}"><span class="sw ${k}"${THEMES[k] ? ` style="${themeSw(THEMES[k])}"` : ''}></span>${label}<small>${sub}</small></button>`).join('');
   for (const box of pick.querySelectorAll('.opts')) {
@@ -1627,6 +1632,8 @@ function renderPicker() {
 pick.addEventListener('click', (e) => {
   const oo = e.target.closest('.oopt');
   if (oo) { opp = oo.dataset.o; document.getElementById('name2').disabled = opp !== 'human'; pickerResets = true; goBtn.textContent = _t('start'); for (const x of oo.parentElement.children) x.setAttribute('aria-pressed', String(x === oo)); return; }
+  const vb = e.target.closest('.vopt');
+  if (vb) { if (variant !== vb.dataset.v) { variant = vb.dataset.v; pickerResets = true; goBtn.textContent = _t('start'); } for (const x of vb.parentElement.children) x.setAttribute('aria-pressed', String(x === vb)); return; }
   const gb = e.target.closest('.gopt');
   if (gb) { applyGfx(gb.dataset.g); for (const x of gb.parentElement.children) x.setAttribute('aria-pressed', String(x === gb)); return; }
   const bb = e.target.closest('.bopt');
@@ -1651,7 +1658,7 @@ function updateAvatars() {
 function startGame() {
   pendingStart = false; lesson = -1; document.getElementById('lessonCard').hidden = true;
   try { localStorage.setItem('tt-emblem', JSON.stringify(choice)); } catch (e) {}
-  try { localStorage.setItem('tt-opp', opp); } catch (e) {}
+  try { localStorage.setItem('tt-opp', opp); localStorage.setItem('tt-variant', variant); } catch (e) {}
   PROFILE.names[1] = cleanName(document.getElementById('name1').value, PROFILE.names[1]); PROFILE.names[2] = cleanName(document.getElementById('name2').value, PROFILE.names[2]); saveProfile();
   NAME[1] = PROFILE.names[1]; NAME[2] = opp === 'human' ? PROFILE.names[2] : `${_t('botName')} · ${_t(opp)}`;
   document.querySelector('#card1 .name').textContent = NAME[1]; document.querySelector('#card2 .name').textContent = NAME[2]; if (net) setNetNames();

@@ -4,6 +4,10 @@ import { legalMoves, play, distOff, inHome, entryPoint, other, clone } from './e
 
 export const LEVELS = { easy: 'Makkelijk', normal: 'Normaal', hard: 'Moeilijk' };
 
+// Sleutelpunten (tip van de gebruiker): deze vakken zo lang mogelijk vasthouden met 2 of meer schijven
+const KEY = new Set([1, 7, 12, 13, 18, 24]);
+const KEY_BONUS = 6;
+
 // Kans dat een losse schijf op afstand d (in ogen) geraakt wordt door één worp, ongeveer
 const HIT = [0, 11, 12, 14, 15, 15, 17, 6, 6, 5, 3, 2, 3].map((n) => n / 36);
 
@@ -41,7 +45,9 @@ export function evaluate(s, p, careful = true) {
   let v = (pips(s, q) - pips(s, p)) + 6 * (s.off[p] - s.off[q]);
   for (let i = 1; i <= 24; i++) {
     const c = s.board[i];
-    if (c.owner === p && c.count >= 2) v += inHome(p, i) ? 1.5 : 3; // gemaakte punten blokkeren
+    if (c.owner === p && c.count >= 2) v += (inHome(p, i) ? 1.5 : 3) + (KEY.has(i) ? KEY_BONUS : 0); // gemaakte punten blokkeren
+    else if (c.owner === p && c.count === 1 && KEY.has(i)) v += 1; // begin van een sleutelpunt
+    if (c.owner === q && c.count >= 2 && KEY.has(i)) v -= KEY_BONUS / 2; // sleutelpunt van de ander zit dicht
     if (careful && c.owner === p && c.count === 1) {
       const progress = 25 - distOff(p, i); // zoveel ogen kwijt als hij geslagen wordt
       v -= hitRisk(s, p, i) * (progress + 4);
